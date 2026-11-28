@@ -13,8 +13,9 @@ const punto = (f) => { const i = el("i", "p"); i.style.background = COLOR[f] || 
 const REFRESCO = 1000 * Math.max(30, Number(Q.get("refresco")) || 120);
 function avisarAltura() {
   if (parent === window) return;
-  parent.postMessage({ origen: "ondacero-29n", modulo: document.body.dataset.modulo, alto: document.documentElement.scrollHeight }, "*");
-  if (location.hash.includes("amp=1")) parent.postMessage({ sentinel: "amp", type: "embed-size", height: document.documentElement.scrollHeight }, "*");
+  const alto = Math.ceil(document.body.getBoundingClientRect().height);
+  parent.postMessage({ origen: "ondacero-29n", modulo: document.body.dataset.modulo, alto: alto }, "*");
+  if (location.hash.includes("amp=1")) parent.postMessage({ sentinel: "amp", type: "embed-size", height: alto }, "*");
 }
 addEventListener("load", avisarAltura); addEventListener("resize", avisarAltura);
 setInterval(avisarAltura, 3000);
