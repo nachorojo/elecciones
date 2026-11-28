@@ -33,15 +33,19 @@
   nav.menu { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 24px; }
   nav.menu a { color: #fff; text-decoration: none; font-size: 14px; padding: 6px 12px; border-radius: 8px; background: rgba(255,255,255,.08); }
   nav.menu a[aria-current] { background: #01743e; color: #fff; font-weight: 700; }
-  main { display: flex; flex-wrap: wrap; gap: 24px; padding: 12px 24px 40px; align-items: flex-start; }
-  .mandos { display: grid; gap: 14px; width: 300px; font-size: 15px; }
-  .mandos label { display: grid; gap: 5px; color: rgba(255,255,255,.75); }
+  main { display: flex; flex-wrap: wrap; gap: 32px; padding: 12px 24px 40px; align-items: flex-start; }
+  .mandos { display: grid; gap: 14px; flex: 0 0 320px; width: 320px; max-width: 100%; min-width: 0; font-size: 15px; grid-template-columns: minmax(0, 1fr); }
+  .mandos > * { min-width: 0; }
+  .mandos [hidden] { display: none; }
+  .mandos label { display: grid; gap: 5px; color: rgba(255,255,255,.75); grid-template-columns: minmax(0, 1fr); }
+  .mandos select, .mandos button { width: 100%; max-width: 100%; min-width: 0; }
+  .mandos label.marca { display: flex; }
   .mandos select, .mandos button { font: inherit; padding: 9px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: #131b2c; color: #fff; }
   .mandos button { background: #01743e; color: #fff; font-weight: 800; border: 0; cursor: pointer; }
   .mandos .marca { display: flex; gap: 8px; align-items: center; }
   .mandos p { margin: 0; font-size: 13px; line-height: 1.45; color: rgba(255,255,255,.6); }
   .mandos code { font-size: 12px; word-break: break-all; color: #9fe3c4; }
-  canvas { display: block; max-height: 86vh; max-width: 100%; height: auto; width: auto; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  canvas { display: block; flex: 0 1 auto; min-width: 0; max-height: 86vh; max-width: 100%; height: auto; width: auto; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
   body.limpio header, body.limpio nav, body.limpio .mandos { display: none; }
   body.limpio main { padding: 0; } body.limpio canvas { max-height: none; max-width: none; border-radius: 0; box-shadow: none; }
 </style>
