@@ -20,9 +20,9 @@
                          candidatura siguiente le faltan menos votos para quitar el último escaño (superpuesta).
                          minimo=50 (% escrutado de la provincia para entrar); velocidad=140 (píxeles por segundo)
     (piezas verticales para redes, en otra página: redes.html)
-    vista=bucle          pantalla completa: todos los gráficos, uno tras otro (cada=12 segundos por gráfico;
-                         vistas=arco,participacion,columna,faldon,provincia; provincias=28,08,46,41,29,48,50).
-                         Antes del escrutinio solo alterna participación y faldón.
+    vista=bucle          pantalla completa: alterna hemiciclo y participación (cada=12 segundos por gráfico). Con
+                         vistas=arco,participacion,columna,faldon,provincia,ticker se eligen otros; provincias=28,08,46,41,29,48,50.
+                         Antes del escrutinio solo enseña participación (y el faldón, si se ha pedido).
   Galería con miniaturas de todos: galeria.html
   Opciones:
     fondo=transparente | blanco | oscuro | solido | croma
@@ -251,7 +251,7 @@
 const Q = new URLSearchParams(location.search);
 const TODAS = ["arco", "participacion", "columna", "faldon", "provincia"];
 const BUCLE = Q.get("vista") === "bucle";
-const VISTAS = (Q.get("vistas") || TODAS.join(",")).split(",").filter((v) => TODAS.includes(v) || v === "ticker");
+const VISTAS = (Q.get("vistas") || "arco,participacion").split(",").filter((v) => TODAS.includes(v) || v === "ticker");
 const PROVS = (Q.get("provincias") || "28,08,46,41,29,48,50").split(",");
 let VISTA = BUCLE ? VISTAS[0] || "arco" : Q.get("vista") || "arco";
 let PROV = Q.get("provincia") || PROVS[0];
@@ -558,6 +558,7 @@ async function cargar() {
     const txt = await r.text();
     if (txt === firma) return;          // sin cambios: no se repinta (evita parpadeos en emisión)
     firma = txt; D = JSON.parse(txt);
+    if (BUCLE && !(D.nacional.escrutado > 0) && !["participacion", "faldon"].includes(VISTA)) VISTA = VISTAS.includes("faldon") && !VISTAS.includes("participacion") ? "faldon" : "participacion";
     mostrar();
   } catch (e) { /* se mantiene lo último que se pintó */ }
 }
