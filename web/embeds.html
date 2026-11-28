@@ -32,6 +32,9 @@
   <section class="aviso"><strong>Cómo se usan.</strong> En el CMS: <em>Contenidos › Html › Crear</em>. El código «web» va en el campo
     <strong>Html</strong> y el «AMP» en el campo <strong>Html AMP</strong> (hace falta si el módulo va dentro de un artículo, porque
     los artículos tienen versión AMP en móvil). Después se inserta en la noticia con el botón «Módulo HTML».
+    <strong>Altura:</strong> sin script el módulo tiene una altura fija, ajustada a los datos de prueba; si la noche trae más o menos
+    candidaturas, o al desplegar la lista de provincias, quedará un hueco en blanco o una barra de desplazamiento dentro del módulo.
+    Para que la altura sea siempre la exacta hay que usar la «alternativa web con script» (en «Ver los códigos»).
     <strong>El código normal apunta siempre al recuento real.</strong> Los botones ámbar copian el mismo código con datos de prueba,
     para ver cómo queda en un borrador: ese no se publica. El desplegable de abajo solo cambia la vista previa de esta página.</section>
   <div class="fila-b"><label>Vista previa con
@@ -44,7 +47,7 @@ const BASE = new URL("embed/", location.href).href, ORIGEN = location.origin;
 const MODULOS = [
   { id: "proyeccion", nombre: "OC29N_proyeccion_escanos", titulo: "Proyección de escaños",
     texto: "Reparto final estimado a partir del recuento parcial, comparado con lo contado hasta el momento y con su margen de error.",
-    prueba: "?datos=ejemplo", alto: 1400, altoMovil: 1650,
+    prueba: "?datos=ejemplo", alto: 1180, altoMovil: 1420,
     titulares: ["PROYECCIÓN | Hacia dónde apunta el recuento: el reparto de escaños que dibujan los votos ya contados",
                 "PROYECCIÓN | Quién ganará las elecciones según el recuento actual"],
     entradilla: "Onda Cero calcula, con cada actualización del escrutinio, cómo quedaría el Congreso si el voto que falta por contar se comporta como el ya contado en cada municipio.",
@@ -63,7 +66,7 @@ const MODULOS = [
     ] },
   { id: "disputados", nombre: "OC29N_escanos_en_el_aire", titulo: "Escaños en el aire",
     texto: "Las provincias donde el último escaño está más ajustado: quién lo tiene, quién va detrás y cuántos votos le faltan. Por defecto, 12 filas (?n=10 para diez) y solo provincias con al menos el 50 % escrutado (?minimo=50).",
-    prueba: "?datos=simulacro", alto: 1200, altoMovil: 1750,
+    prueba: "?datos=simulacro", alto: 1120, altoMovil: 1650,
     titulares: ["Los escaños en el aire: ¿dónde se está jugando el resultado final?"],
     entradilla: "Las provincias donde el último escaño se decide por menos votos, con el recuento en marcha: quién lo tiene, quién se lo disputa y cuánto le falta.",
     cuerpo: [

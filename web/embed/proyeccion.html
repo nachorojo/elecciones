@@ -25,7 +25,9 @@
   .leyenda .l2::before { width: 3px; height: 14px; background: var(--texto); border-radius: 2px; }
   .margen { background: var(--panel); border-left: 4px solid var(--verde); border-radius: 8px; padding: 12px 14px; margin-top: 14px; font-size: 15px; }
   details { margin-top: 12px; font-size: 14.5px; } summary { cursor: pointer; font-weight: 700; }
-  details ul { margin: 8px 0 0; padding-left: 20px; } details li { margin: 3px 0; }
+  details ul { margin: 8px 0 0; padding-left: 20px; columns: 2; column-gap: 28px; } details li { margin: 0 0 4px; break-inside: avoid; }
+  details li b { font-weight: 700; }
+  @media (max-width: 620px) { details ul { columns: 1; } }
   @media (max-width: 480px) {
     .fila { grid-template-columns: 112px 1fr 44px 38px; gap: 7px; padding: 7px 8px; }
     .fila.cab { padding: 0 8px; font-size: 11.5px; } .fila .e { font-size: 21px; }
@@ -109,11 +111,11 @@ function pintar(d) {
   Object.entries(d.provincias || {}).forEach(([cod, a]) => {
     const r = rp[cod] || {}, cambios = [];
     new Set([...Object.keys(a.escanos || {}), ...Object.keys(r)]).forEach((k) => { const x = ((a.escanos || {})[k] || 0) - (r[k] || 0); if (x) cambios.push(`${NOMBRE[k] || k} ${x > 0 ? "+" + x : "−" + (-x)}`); });
-    if (cambios.length) lista.push(`${(d.nombres || {})[cod] || cod}: ${cambios.join(", ")}`);
+    if (cambios.length) lista.push([(d.nombres || {})[cod] || cod, cambios.join(", ")]);
   });
   if (lista.length) {
     const det = el("details"); det.appendChild(el("summary", null, `Provincias donde la proyección cambia el reparto actual (${lista.length})`));
-    const ul = el("ul"); lista.sort((a, b) => a.localeCompare(b, "es")).forEach((t) => ul.appendChild(el("li", null, t)));
+    const ul = el("ul"); lista.sort((a, b) => a[0].localeCompare(b[0], "es")).forEach(([prov, t]) => { const li = el("li"); li.append(el("b", null, prov + ": "), t); ul.appendChild(li); });
     det.appendChild(ul); det.addEventListener("toggle", avisarAltura); cuerpo.appendChild(det);
   }
 }
