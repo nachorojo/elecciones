@@ -17,4 +17,5 @@ function avisarAltura() {
   if (location.hash.includes("amp=1")) parent.postMessage({ sentinel: "amp", type: "embed-size", height: document.documentElement.scrollHeight }, "*");
 }
 addEventListener("load", avisarAltura); addEventListener("resize", avisarAltura);
+setInterval(avisarAltura, 3000);
 async function pedir(url) { const r = await fetch(url, { cache: "no-cache" }); if (!r.ok) throw new Error(r.status); return r.json(); }

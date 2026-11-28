@@ -93,8 +93,8 @@ function codigoAmp(m, prueba) {
     `<amp-img placeholder layout="fill" src="https://statics.atresmedia.com/elecciones/loading_icon.gif"></amp-img>\n` +
     `<div overflow tabindex="0" role="button" aria-label="Ver más" style="padding:8px;text-align:center;background:#027a35;color:#ffffff;font-weight:700">Ver más</div>\n</amp-iframe>`;
 }
-function codigoScript(m) {
-  return `<iframe id="oc29n-${m.id}" src="${BASE}${m.id}.html" title="${m.titulo} · elecciones generales del 29N" style="width:100%;border:0;display:block" height="${m.alto}" scrolling="no"></iframe>\n` +
+function codigoScript(m, prueba) {
+  return `<iframe id="oc29n-${m.id}" src="${BASE}${m.id}.html${prueba ? m.prueba : ""}" title="${m.titulo} · elecciones generales del 29N" style="width:100%;border:0;display:block" height="${m.altoMovil}"></iframe>\n` +
     `<script>addEventListener("message",function(e){if(e.origin==="${ORIGEN}"&&e.data&&e.data.origen==="ondacero-29n"){var f=document.getElementById("oc29n-"+e.data.modulo);if(f)f.style.height=e.data.alto+"px"}});<\/script>`;
 }
 const cuerpoHtml = (m) => m.cuerpo.map(([t, x]) => t === "modulo" ? `<p>[GRÁFICO: ${m.nombre}]</p>` : t === "h3" ? `<h3 class="article-title-1">${esc(x)}</h3>` : `<p>${esc(x)}</p>`).join("\n");
@@ -126,6 +126,9 @@ function pintar() {
     const f2 = el("div", "fila-b");
     f2.append(boton("Copiar código web DE PRUEBA", () => codigoWeb(m, true), "prueba"), boton("Copiar código AMP DE PRUEBA", () => codigoAmp(m, true), "prueba"));
     s.appendChild(f2);
+    const f3 = el("div", "fila-b");
+    f3.append(boton("Copiar código web CON SCRIPT (altura exacta)", () => codigoScript(m)), boton("Copiar código web CON SCRIPT DE PRUEBA", () => codigoScript(m, true), "prueba"));
+    s.appendChild(f3);
     const det = el("details"); det.appendChild(el("summary", null, "Ver los códigos"));
     [["Web (campo Html): sin script, altura fija para escritorio y para móvil", codigoWeb(m)], ["AMP (campo Html AMP)", codigoAmp(m)],
      ["Alternativa web con script (ajusta la altura al contenido; no usar si se prefiere evitar scripts)", codigoScript(m)]].forEach(([rot, c]) => {
