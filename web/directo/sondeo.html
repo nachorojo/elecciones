@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>29N · Sondeo a pie de urna</title>
+<!--
+  Sondeo a pie de urna para OBS (fuente «Navegador», 1920 × 1080, lienzo transparente).
+  Lee ../data/sondeo_29n.json (una lista de sondeos; se escribe A MANO, no viene de Interior) y se refresca cada 15 s.
+    sondeo=0       cuál de la lista se pinta (por defecto el primero)        rota=12  alterna todos, 12 s cada uno
+    fondo=blanco   módulos claros con texto oscuro        fondo=oscuro  lienzo opaco, para verlo sin vídeo detrás
+    datos=ejemplo  cifras inventadas para ensayar (rotulado «EJEMPLO»)
+  NO es el recuento: son estimaciones de una encuesta. Solo se puede difundir desde las 20:00 (LOREG).
+-->
+<style>
+  :root { --panel: rgba(13, 19, 32, .94); --panel2: rgba(255, 255, 255, .07); --texto: #fff; --tenue: rgba(255, 255, 255, .66);
+          --pista: rgba(255, 255, 255, .12); --acento: #01743e; --marca: #fff; --sombra: 0 10px 30px rgba(0, 0, 0, .35); }
+  body.claro { --panel: rgba(255, 255, 255, .96); --panel2: rgba(13, 19, 32, .05); --texto: #0d1320; --tenue: rgba(13, 19, 32, .62);
+               --pista: rgba(13, 19, 32, .10); --marca: #0d1320; --sombra: 0 10px 30px rgba(0, 0, 0, .18); }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent; color: var(--texto);
+               font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  body.opaco { background: #0d1320; } body.opaco.claro { background: #fff; }
+  main { position: absolute; inset: 56px 72px; display: flex; flex-direction: column; gap: 22px; }
+  header { display: flex; align-items: center; gap: 20px; white-space: nowrap; }
+  header h1 { flex: none; font-size: 46px; font-weight: 800; background: var(--acento); color: #fff; padding: 10px 26px; border-radius: 14px; box-shadow: var(--sombra); }
+  header .fuente { overflow: hidden; text-overflow: ellipsis; font-size: 30px; font-weight: 700; background: var(--panel); padding: 14px 24px; border-radius: 14px; box-shadow: var(--sombra); }
+  header .sello { font-size: 24px; font-weight: 800; letter-spacing: .08em; background: #ffb020; color: #1a1300; padding: 12px 20px; border-radius: 12px; }
+  header .aviso { margin-left: auto; flex: none; font-size: 24px; font-weight: 700; color: var(--tenue); background: var(--panel); padding: 14px 24px; border-radius: 14px; box-shadow: var(--sombra); }
+  #filas { flex: 1; min-height: 0; background: var(--panel); border-radius: 24px; box-shadow: var(--sombra); padding: 18px 40px 56px;
+           display: flex; flex-direction: column; justify-content: space-evenly; position: relative; }
+  .fila { display: grid; grid-template-columns: 30px 330px 1fr 250px 150px; align-items: center; gap: 22px; }
+  .fila .c { width: 30px; height: 58%; min-height: 26px; border-radius: 7px; }
+  .fila .nom { font-size: var(--t-nom); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fila .pista { position: relative; height: var(--h-barra); background: var(--pista); border-radius: 8px; }
+  .fila .rango { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 8px; }
+  .fila .rango.max { opacity: .45; }
+  .fila .antes { position: absolute; top: -7px; bottom: -7px; width: 5px; margin-left: -2px; border-radius: 3px; background: var(--marca); box-shadow: 0 0 0 2px var(--panel); }
+  .fila .esc { font-size: var(--t-esc); font-weight: 800; letter-spacing: -.02em; text-align: right; white-space: nowrap; }
+  .fila .extra { font-size: var(--t-extra); font-weight: 600; color: var(--tenue); text-align: right; white-space: nowrap; line-height: 1.25; }
+  .fila .extra b { display: block; color: var(--texto); font-weight: 700; }
+  #mayoria { position: absolute; top: 10px; bottom: 44px; width: 0; border-left: 4px dashed var(--tenue); }
+  #mayoria span { position: absolute; bottom: -34px; left: 0; transform: translateX(-50%); font-size: 22px; font-weight: 700; color: var(--tenue); white-space: nowrap; }
+  footer { display: flex; gap: 20px; font-size: 22px; font-weight: 600; color: var(--tenue); }
+  footer span { background: var(--panel); padding: 10px 20px; border-radius: 12px; box-shadow: var(--sombra); }
+  footer .ley i { display: inline-block; width: 5px; height: 22px; background: var(--marca); border-radius: 3px; vertical-align: -4px; margin-right: 10px; }
+  #vacio { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #vacio div { background: var(--panel); border-radius: 24px; padding: 40px 60px; font-size: 40px; font-weight: 700; box-shadow: var(--sombra); }
+</style>
+</head>
+<body>
+<main id="lienzo" hidden>
+  <header><h1 id="titulo">Sondeo</h1><div class="fuente" id="fuente"></div><div class="sello" id="sello" hidden>EJEMPLO</div><div class="aviso">Estimación · no es el recuento</div></header>
+  <div id="filas"></div>
+  <footer><span class="ley"><i></i>Escaños en 2023</span><span>Barra clara: horquilla del sondeo</span><span id="nota"></span></footer>
+</main>
+<div id="vacio" hidden><div>Sondeo a pie de urna: a partir de las 20:00</div></div>
+<script>
+const Q = new URLSearchParams(location.search);
+const NOMBRE = { PP: "PP", PSOE: "PSOE", VOX: "Vox", FA: "Frente Amplio", PODEMOS: "Podemos", SALF: "Se Acabó la Fiesta", ERC: "ERC",
+  JUNTS: "Junts", EH_BILDU: "EH Bildu", PNV: "PNV", BNG: "BNG", CC: "Coalición Canaria", COMPROMIS: "Compromís",
+  NC: "NC-Podemos-IU-Sumar", ADELANTE: "Adelante Andalucía", TERUEL_EXISTE: "Teruel Existe", GBAI: "Geroa Bai", UPN: "UPN", OTROS: "Otros" };
+const COLOR = { PP: "#1D84CE", PSOE: "#E30713", VOX: "#5BA82B", FA: "#E51C55", PODEMOS: "#6B2E7A", SALF: "#7A5230", ERC: "#E0A020",
+  JUNTS: "#00A99D", EH_BILDU: "#7BA21A", PNV: "#0F6B3C", BNG: "#5F93C0", CC: "#C9A400", COMPROMIS: "#D96A2B", NC: "#3C8D5A",
+  ADELANTE: "#2AA198", TERUEL_EXISTE: "#4B6B4F", GBAI: "#B0333A", UPN: "#2A4B8D" };
+// Escaños de 2023 solo donde hay continuidad (PP = PP + UPN, que ahora van juntos). El espacio de Sumar no se compara.
+const E2023 = { PP: 138, PSOE: 121, VOX: 33, ERC: 7, JUNTS: 7, EH_BILDU: 6, PNV: 5, BNG: 1, CC: 1 };
+const $ = (s) => document.querySelector(s);
+const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; };
+const dec = (x) => Number(x).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fondo = Q.get("fondo");
+if (fondo === "blanco" || Q.get("tema") === "claro") document.body.classList.add("claro");
+if (fondo === "oscuro" || fondo === "solido") document.body.classList.add("opaco");
+const ORIGEN = Q.get("datos") === "ejemplo" ? "../data/sondeo_ejemplo.json" : "../data/sondeo_29n.json";
+let CUAL = Number(Q.get("sondeo")) || 0, LISTA = [];
+const ROTA = Number(Q.get("rota")) || 0;       // rota=12: cambia de sondeo cada 12 segundos
+let firma = "";
+
+function pintar(lista) {
+  LISTA = lista;
+  const s = lista[CUAL % (lista.length || 1)];
+  const hay = !!(s && s.partidos && s.partidos.length);
+  $("#lienzo").hidden = !hay; $("#vacio").hidden = hay;
+  if (!hay) return;
+  $("#titulo").textContent = s.titulo || "Sondeo";
+  $("#fuente").textContent = s.fuente || "";
+  $("#fuente").hidden = !s.fuente; $("#sello").hidden = !s.ejemplo;
+  $("#nota").textContent = s.nota || ""; $("#nota").hidden = !s.nota;
+  const ps = s.partidos, n = ps.length, tope = Math.max(180, ...ps.map((p) => p.max || 0), ...ps.map((p) => p.antes ?? E2023[p.id] ?? 0)) * 1.02;
+  const hayExtra = ps.some((p) => p.pct != null);
+  const alto = Math.min(96, 760 / n), cont = $("#filas");
+  cont.style.setProperty("--t-nom", Math.min(42, alto * .5) + "px"); cont.style.setProperty("--t-esc", Math.min(62, alto * .72) + "px");
+  cont.style.setProperty("--t-extra", Math.min(24, alto * .3) + "px"); cont.style.setProperty("--h-barra", Math.min(40, alto * .46) + "px");
+  cont.replaceChildren();
+  let pista0 = null;
+  ps.forEach((p) => {
+    const f = el("div", "fila"), color = p.color || COLOR[p.id] || "#8D98A6", antes = p.antes ?? E2023[p.id];
+    if (!hayExtra) f.style.gridTemplateColumns = "30px 330px 1fr 250px";
+    const c = el("div", "c"); c.style.background = color; c.style.height = Math.min(54, alto * .6) + "px";
+    const pista = el("div", "pista"), r = el("div", "rango"), r2 = el("div", "rango max"), min = Math.min(p.min, p.max ?? p.min), max = Math.max(p.min, p.max ?? p.min);
+    // Barra llena hasta el mínimo del sondeo y, más clara, hasta el máximo.
+    r.style.width = 100 * min / tope + "%"; r2.style.width = 100 * max / tope + "%"; r.style.background = r2.style.background = color;
+    pista.append(r2, r);
+    if (antes != null) { const a = el("div", "antes"); a.style.left = 100 * antes / tope + "%"; pista.appendChild(a); }
+    f.append(c, el("div", "nom", p.nombre || NOMBRE[p.id] || p.id), pista, el("div", "esc", min === max ? String(min) : `${min}–${max}`));
+    if (hayExtra) { const x = el("div", "extra"); if (p.pct != null) x.append(el("b", null, dec(p.pct) + " %"), "de voto"); f.appendChild(x); }
+    cont.appendChild(f);
+    pista0 = pista0 || pista;
+  });
+  // Raya de la mayoría absoluta, alineada con las barras.
+  const m = el("div"); m.id = "mayoria"; m.appendChild(el("span", null, "Mayoría absoluta: 176"));
+  cont.appendChild(m);
+  const caja = cont.getBoundingClientRect(), b = pista0.getBoundingClientRect();
+  m.style.left = b.left - caja.left + b.width * 176 / tope + "px";
+}
+async function cargar() {
+  try {
+    const r = await fetch(ORIGEN, { cache: "no-cache" }); if (!r.ok) throw new Error(r.status);
+    const t = await r.text();
+    if (t !== firma) { firma = t; const d = JSON.parse(t); pintar(Array.isArray(d) ? d : [d]); }
+  } catch (e) { if (!firma) pintar([]); }
+}
+cargar(); setInterval(cargar, 15000);
+if (ROTA) setInterval(() => { if (LISTA.length > 1) { CUAL = (CUAL + 1) % LISTA.length; pintar(LISTA); } }, ROTA * 1000);
+</script>
+</body>
+</html>
