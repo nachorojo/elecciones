@@ -9,6 +9,8 @@
   Lee ../data/sondeo_29n.json (una lista de sondeos; se escribe A MANO, no viene de Interior) y se refresca cada 15 s.
     sondeo=0       cuál de la lista se pinta (por defecto el primero)        rota=12  alterna todos, 12 s cada uno
     fondo=blanco   módulos claros con texto oscuro        fondo=oscuro  lienzo opaco, para verlo sin vídeo detrás
+    vista=faldon   barra inferior (como el faldón del recuento) que compara todos los sondeos, 4 partidos por página;
+                   paso=8 segundos por página
     datos=ejemplo  cifras inventadas para ensayar (rotulado «EJEMPLO»)
   NO es el recuento: son estimaciones de una encuesta. Solo se puede difundir desde las 20:00 (LOREG).
 -->
@@ -47,6 +49,24 @@
   footer .ley i { display: inline-block; width: 5px; height: 22px; background: var(--marca); border-radius: 3px; vertical-align: -4px; margin-right: 10px; }
   #vacio { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
   #vacio div { background: var(--panel); border-radius: 24px; padding: 40px 60px; font-size: 40px; font-weight: 700; box-shadow: var(--sombra); }
+  /* Faldón comparativo: misma posición y tamaño que el faldón del recuento. */
+  #faldon { position: absolute; left: 60px; right: 60px; bottom: 54px; height: 150px; display: flex; border-radius: 18px; overflow: hidden;
+            background: var(--panel); box-shadow: var(--sombra); }
+  #faldon .cab { width: 300px; flex: none; padding: 16px 26px; background: var(--acento); color: #fff; display: flex; flex-direction: column; justify-content: center; }
+  #faldon .cab .t { font-size: 19px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  #faldon .cab .n { font-size: 44px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
+  #faldon .cab .h { font-size: 17px; font-weight: 600; opacity: .85; }
+  #faldon .pista { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); }
+  #faldon .ficha { display: grid; grid-template-columns: 14px 1fr; gap: 0 16px; align-items: center; padding: 12px 22px; border-left: 1px solid var(--pista); min-width: 0; }
+  #faldon .ficha .c { grid-row: 1 / span 2; align-self: stretch; border-radius: 5px; }
+  #faldon .ficha .nom { font-size: 27px; font-weight: 800; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #faldon .ficha .nom small { font-size: 17px; font-weight: 600; color: var(--tenue); margin-left: 10px; }
+  #faldon .ficha table { border-collapse: collapse; width: 100%; }
+  #faldon .ficha td { padding: 0; font-size: 19px; line-height: 1.28; white-space: nowrap; }
+  #faldon .ficha td.f { color: var(--tenue); font-weight: 600; font-size: 18px; padding-right: 10px; }
+  #faldon .ficha td.e { text-align: right; font-size: 23px; font-weight: 800; letter-spacing: -.01em; }
+  #faldon .ficha td.p { text-align: right; width: 70px; color: var(--tenue); font-weight: 600; font-size: 17px; }
+  #pie-f { position: absolute; right: 60px; bottom: 14px; font-size: 17px; line-height: 1; font-weight: 600; color: var(--texto); background: var(--panel); padding: 7px 14px; border-radius: 8px; }
 </style>
 </head>
 <body>
@@ -55,6 +75,8 @@
   <div id="filas"></div>
   <footer><span class="ley"><i></i>Escaños en 2023</span><span>Barra clara: horquilla del sondeo</span><span id="nota"></span></footer>
 </main>
+<div id="faldon" hidden><div class="cab"><div class="t">Sondeos</div><div class="n">Escaños</div><div class="h">Estimaciones · no es el recuento</div></div><div class="pista" id="f-pista"></div></div>
+<div id="pie-f" hidden></div>
 <div id="vacio" hidden><div>Sondeo a pie de urna: a partir de las 20:00</div></div>
 <script>
 const Q = new URLSearchParams(location.search);
@@ -77,7 +99,35 @@ let CUAL = Number(Q.get("sondeo")) || 0, LISTA = [];
 const ROTA = Number(Q.get("rota")) || 0;       // rota=12: cambia de sondeo cada 12 segundos
 let firma = "";
 
+const FALDON = Q.get("vista") === "faldon", PASO = Math.max(3, Number(Q.get("paso")) || 8);
+let pagina = 0;
+// Faldón: una ficha por partido con la horquilla de cada sondeo. Entran los partidos a los que algún sondeo da escaño.
+function pintarFaldon(lista) {
+  LISTA = lista = lista.filter((s) => s.partidos && s.partidos.length);
+  $("#faldon").hidden = $("#pie-f").hidden = !lista.length;
+  if (!lista.length) return;
+  const orden = [], de = {};
+  lista.forEach((s, k) => s.partidos.forEach((p) => { if (!de[p.id]) { de[p.id] = { p, max: 0, por: [] }; orden.push(p.id); } de[p.id].por[k] = p; de[p.id].max = Math.max(de[p.id].max, p.max ?? p.min); }));
+  const ps = orden.map((i) => de[i]).filter((x) => x.max > 0).sort((a, b) => b.max - a.max);
+  const paginas = Math.ceil(ps.length / 4), cont = $("#f-pista");
+  cont.replaceChildren();
+  ps.slice((pagina % paginas) * 4, (pagina % paginas) * 4 + 4).forEach((x) => {
+    const f = el("div", "ficha"), c = el("div", "c"), antes = x.p.antes ?? E2023[x.p.id];
+    c.style.background = x.p.color || COLOR[x.p.id] || "#8D98A6";
+    const txt = NOMBRE[x.p.id] || x.p.nombre || x.p.id, nom = el("div", "nom", txt);
+    if (txt.length > 13) nom.style.fontSize = "21px"; if (antes != null) nom.appendChild(el("small", null, "2023: " + antes));
+    const t = el("table");
+    lista.forEach((s, k) => {
+      const p = x.por[k], tr = el("tr"), min = p && Math.min(p.min, p.max ?? p.min), max = p && Math.max(p.min, p.max ?? p.min);
+      tr.append(el("td", "f", s.corto || s.fuente || "Sondeo " + (k + 1)), el("td", "e", !p ? "—" : min === max ? String(min) : `${min}–${max}`), el("td", "p", p && p.pct != null ? dec(p.pct) + " %" : ""));
+      t.appendChild(tr);
+    });
+    f.append(c, nom, t); cont.appendChild(f);
+  });
+  $("#pie-f").textContent = (lista.some((s) => s.ejemplo) ? "EJEMPLO · " : "") + `Horquilla de escaños y % de voto · ${pagina % paginas + 1}/${paginas} · Fuente: ` + lista.map((s) => s.fuente).filter(Boolean).join(", ");
+}
 function pintar(lista) {
+  if (FALDON) return pintarFaldon(lista);
   LISTA = lista;
   const s = lista[CUAL % (lista.length || 1)];
   const hay = !!(s && s.partidos && s.partidos.length);
@@ -122,7 +172,8 @@ async function cargar() {
   } catch (e) { if (!firma) pintar([]); }
 }
 cargar(); setInterval(cargar, 15000);
-if (ROTA) setInterval(() => { if (LISTA.length > 1) { CUAL = (CUAL + 1) % LISTA.length; pintar(LISTA); } }, ROTA * 1000);
+if (FALDON) setInterval(() => { pagina++; pintarFaldon(LISTA); }, PASO * 1000);
+else if (ROTA) setInterval(() => { if (LISTA.length > 1) { CUAL = (CUAL + 1) % LISTA.length; pintar(LISTA); } }, ROTA * 1000);
 </script>
 </body>
 </html>
