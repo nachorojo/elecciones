@@ -1,19 +1,19 @@
 tipo;id;nombre;escanos;votos;porcentaje;escanos_2023
-general;actualizado;23:18;;;;
-general;escrutado_pct;;;;96.4;
-general;participacion_pct;;;;79.58;
+general;actualizado;23:21;;;;
+general;escrutado_pct;;;;96.76;
+general;participacion_pct;;;;79.57;
 avance;14:00;;;;45.73;40.48
 avance;18:00;;;;68.15;53.12
-partido;PP;PP;135;8997222;32.97;138
-partido;PSOE;PSOE;115;7882594;28.88;121
-partido;VOX;Vox;52;4383348;16.06;33
-partido;ERC;ERC;11;826152;3.03;7
-partido;FA;Frente Amplio;10;1390955;5.1;
-partido;EH_BILDU;EH Bildu;7;511099;1.87;6
-partido;JUNTS;Junts;5;418216;1.53;7
-partido;ADELANTE;Adelante Andalucía;4;519877;1.9;
-partido;COMPROMIS;Compromís;3;387912;1.42;
-partido;BNG;BNG;3;276059;1.01;1
-partido;PNV;PNV;3;255844;0.94;5
-partido;CC;Coalición Canaria;2;102826;0.38;1
-partido;SALF;Se Acabó la Fiesta;0;442431;1.62;
+partido;PP;PP;136;9031498;32.97;138
+partido;PSOE;PSOE;115;7910771;28.88;121
+partido;VOX;Vox;51;4400156;16.06;33
+partido;ERC;ERC;11;828443;3.02;7
+partido;FA;Frente Amplio;10;1396041;5.1;
+partido;EH_BILDU;EH Bildu;7;511244;1.87;6
+partido;JUNTS;Junts;5;419408;1.53;7
+partido;ADELANTE;Adelante Andalucía;4;521650;1.9;
+partido;COMPROMIS;Compromís;3;388519;1.42;
+partido;BNG;BNG;3;277662;1.01;1
+partido;PNV;PNV;3;255932;0.93;5
+partido;CC;Coalición Canaria;2;105101;0.38;1
+partido;SALF;Se Acabó la Fiesta;0;444286;1.62;
