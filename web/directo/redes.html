@@ -67,7 +67,7 @@
       <select id="tema">
         <option value="resultado">Resultado nacional</option>
         <option value="mapa">Mapa de provincias</option>
-        <option value="pactometro">Pactómetro</option>
+        <option value="pactometro">¿Quién suma 176?</option>
         <option value="participacion">Participación</option>
         <option value="provincia">Una provincia</option>
       </select></label>
@@ -351,7 +351,7 @@ function mapa(F) {
 // Pactómetro: un bloque crece desde cada extremo de una barra de 350 escaños; quien cruza el centro tiene mayoría absoluta.
 function pactometro(F) {
   const a = D.nacional, [x0, , x1] = F.z, w = x1 - x0, MAYORIA = Math.floor(a.escanos_total / 2) + 1;
-  let y = cabecera(F, "Pactómetro", dec(a.escrutado, 1) + " %", "escrutado");
+  let y = cabecera(F, "¿Quién suma 176?", dec(a.escrutado, 1) + " %", "escrutado");
   const yPie = pie(F);
   const con = conEscano(a).filter((p) => p.e > 0);
   const izq = con.filter((p) => BLOQUE_IZQ.includes(p.f)), der = con.filter((p) => BLOQUE_DER.includes(p.f));
