@@ -1,0 +1,7 @@
+[{"fuente": "Instituto de ejemplo para un medio de ejemplo", "ejemplo": true, "nota": "CIFRAS INVENTADAS para ensayar el gráfico",
+  "partidos": [
+   {"id": "PP", "min": 128, "max": 133, "pct": 31.2}, {"id": "PSOE", "min": 118, "max": 123, "pct": 29.5},
+   {"id": "VOX", "min": 40, "max": 44, "pct": 13.1}, {"id": "FA", "min": 14, "max": 17, "pct": 6.4},
+   {"id": "PODEMOS", "min": 5, "max": 7, "pct": 3.9}, {"id": "SALF", "min": 3, "max": 5, "pct": 3.2},
+   {"id": "ERC", "min": 7, "max": 8}, {"id": "JUNTS", "min": 6, "max": 7}, {"id": "EH_BILDU", "min": 6, "max": 7},
+   {"id": "PNV", "min": 5, "max": 5}, {"id": "BNG", "min": 1, "max": 2}, {"id": "CC", "min": 1, "max": 1}]}]
