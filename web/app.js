@@ -315,9 +315,10 @@ function cambiarVista(v) {
   $("#bloque-mun").hidden = v !== "mun";
   $("#bloque-sec").hidden = v !== "sec";
   if (v === "sec" && !["2019a", "2019b", "2023"].includes($("#eleccion").value)) $("#eleccion").value = "2023";
-  if (v === "mun" && $("#eleccion").value === "2026") $("#eleccion").value = "2023";
+  if (v === "sec" && $("#eleccion").value === "2026") $("#eleccion").value = "2023";
   if (v === "sim") Simulador.iniciar().then(pintar);
-  else if (v === "mun") Municipal.iniciar().then(pintar);
+  // El 29N a nivel municipal solo existe si se ha exportado (pipeline/export_municipios_29n.py).
+  else if (v === "mun") Municipal.iniciar().then(() => { if ($("#eleccion").value === "2026" && !Municipal.tiene("2026")) $("#eleccion").value = "2023"; pintar(); });
   else if (v === "sec") Seccion.iniciar().then(pintar);
   else pintar();
 }
@@ -346,8 +347,8 @@ async function inicio() {
   DATOS.elecciones.forEach((e) => sel.appendChild(Object.assign(el("option"), { value: e.id, textContent: e.fecha })));
   sel.value = "2023";
   sel.addEventListener("change", () => {
-    // El 29N solo existe, de momento, a nivel de España y provincias.
-    if (sel.value === "2026" && vista !== "prov" && vista !== "sim") cambiarVista("prov"); else pintar();
+    // El 29N existe a nivel de España y provincias y, si se ha exportado, de municipio. No por secciones.
+    if (sel.value === "2026" && vista !== "prov" && vista !== "sim" && !(vista === "mun" && Municipal.tiene("2026"))) cambiarVista("prov"); else pintar();
   });
   await cargarVivo(true);
   setInterval(() => { if (sel.value === "2026" && !document.hidden) cargarVivo(false); }, 1000 * Math.max(10, CFG.refresco));

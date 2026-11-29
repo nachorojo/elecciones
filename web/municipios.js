@@ -35,7 +35,7 @@ const Municipal = (() => {
     if (!h) return null;
     const validos = h[4] + h[2];
     const top = h[5][0];
-    const info = top && PARTIDOS[elec()][top[0]];
+    const info = top && (PARTIDOS[elec()] || {})[top[0]];
     return { m, h, validos, top, siglas: info ? info[0] : "—", fam: info ? info[1] : "OTROS",
              cuota: top ? 100 * top[1] / validos : 0, part: 100 * h[1] / h[0] };
   }
@@ -122,14 +122,14 @@ const Municipal = (() => {
         lista.appendChild(f);
       });
       const resto = r.h[4] - r.h[5].reduce((t, p) => t + p[1], 0);
-      $("#otros").textContent = `Resto de candidaturas: ${num(resto)} votos · en blanco: ${num(r.h[2])} (${dec(100 * r.h[2] / r.validos, 2)} % de los válidos) · nulos: ${num(r.h[3])}. Solo se listan las candidaturas con al menos el 1,5 % de los votos válidos.`;
+      $("#otros").textContent = `Resto de candidaturas: ${num(resto)} votos · en blanco: ${num(r.h[2])} (${dec(100 * r.h[2] / r.validos, 2)} % de los válidos) · nulos: ${num(r.h[3])}. Solo se listan las candidaturas con al menos el 1,5 % de los votos válidos.` + (elec() === "2026" ? ` Recuento provisional del Ministerio del Interior${r.h[6] != null ? `, con el ${dec(r.h[6], 2)} % escrutado en este municipio (los electores son los de las mesas ya contadas)` : ""}.` : "");
     }
     const hist = $("#historia");
     hist.replaceChildren();
     DATOS.elecciones.forEach((x) => {
       const h = m.h[x.id];
       const top = h && h[5][0];
-      const info = top && PARTIDOS[x.id][top[0]];
+      const info = top && (PARTIDOS[x.id] || {})[top[0]];
       const c = el("span", "chip" + (x.id === e.id ? " actual" : ""), `${x.id}: ${info ? info[0] : "—"}`);
       c.style.background = info ? color(info[1]) : "#8d98a6";
       hist.appendChild(c);
@@ -217,6 +217,7 @@ const Municipal = (() => {
   }
 
   return {
+    tiene(id) { return !!PARTIDOS[id]; },
     iniciar() { if (!promesa) promesa = cargar(); setTimeout(() => mapa && mapa.invalidateSize(), 50); return promesa; },
     pintar,
     limpiar() { seleccionado = null; if (capa) { capas.forEach((l) => capa.resetStyle(l)); } },
