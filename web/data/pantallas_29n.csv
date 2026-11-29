@@ -1,19 +1,19 @@
 tipo;id;nombre;escanos;votos;porcentaje;escanos_2023
-general;actualizado;00:24;;;;
-general;escrutado_pct;;;;99.64;
+general;actualizado;00:27;;;;
+general;escrutado_pct;;;;99.67;
 general;participacion_pct;;;;79.53;
 avance;14:00;;;;45.73;40.48
 avance;18:00;;;;68.15;53.12
-partido;PP;PP;134;9293095;32.96;138
-partido;PSOE;PSOE;116;8140698;28.87;121
-partido;VOX;Vox;52;4537729;16.09;33
-partido;ERC;ERC;11;846989;3.0;7
-partido;FA;Frente Amplio;10;1431644;5.08;
+partido;PP;PP;134;9295411;32.96;138
+partido;PSOE;PSOE;116;8142870;28.87;121
+partido;VOX;Vox;52;4539184;16.09;33
+partido;ERC;ERC;11;847124;3.0;7
+partido;FA;Frente Amplio;10;1431848;5.08;
 partido;EH_BILDU;EH Bildu;7;514281;1.82;6
-partido;JUNTS;Junts;5;428015;1.52;7
-partido;ADELANTE;Adelante Andalucía;4;538890;1.91;
-partido;COMPROMIS;Compromís;3;395167;1.4;
+partido;JUNTS;Junts;5;428179;1.52;7
+partido;ADELANTE;Adelante Andalucía;4;538941;1.91;
+partido;COMPROMIS;Compromís;3;395260;1.4;
 partido;BNG;BNG;3;286286;1.02;1
 partido;PNV;PNV;3;257067;0.91;5
-partido;CC;Coalición Canaria;2;125874;0.45;1
-partido;SALF;Se Acabó la Fiesta;0;460370;1.63;
+partido;CC;Coalición Canaria;2;126086;0.45;1
+partido;SALF;Se Acabó la Fiesta;0;460533;1.63;
