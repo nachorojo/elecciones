@@ -255,7 +255,7 @@ function participacion(F) {
     caja(x0, yy, w, alto, 24, PANEL);
     txt(t, x0 + 40, yy + 66 * k, 38 * k, 700, TENUE);
     if (v > 0) {
-      const an = txt(dec(v, 1), x0 + 36, yy + 250 * k, 200 * k, 800);
+      const an = txt(dec(v, 2), x0 + 36, yy + 250 * k, 200 * k, 800);
       txt("%", x0 + 46 + an, yy + 250 * k, 90 * k, 800);
       caja(x0 + 40, yy + 286 * k, w - 80, 20 * k, 10 * k, PISTA); caja(x0 + 40, yy + 286 * k, (w - 80) * Math.min(100, v) / 100, 20 * k, 10 * k, ACENTO);
       const d = v - antes[2023];
