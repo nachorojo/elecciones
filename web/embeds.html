@@ -79,6 +79,17 @@ const MODULOS = [
       ["p", "La cifra corresponde a lo contado en ese momento, no al final del recuento: una provincia con el 60 % escrutado puede cambiar de manos varias veces. Por eso solo entran en la lista las que han superado la mitad del escrutinio, y cada una indica su porcentaje. Cuando el recuento termina, la lista muestra los escaños que se han decidido por menos votos."],
       ["p", "No incluye el voto de los residentes en el extranjero, que se suma días después y que en provincias muy ajustadas puede cambiar el último escaño."],
     ] },
+  { id: "mayorias", nombre: "OC29N_suma_tu_mayoria", titulo: "Suma tu mayoría",
+    texto: "Interactivo: el lector pulsa los partidos con escaño y ve cuántos suman y cuánto falta o sobra para la mayoría absoluta (176). Se actualiza con el recuento y conserva la selección.",
+    prueba: "?datos=simulacro", alto: 430, altoMovil: 560,
+    titulares: ["Suma tu mayoría: ¿qué partidos alcanzan los 176 escaños?"],
+    entradilla: "Elige partidos y comprueba, con el recuento en marcha, si sus escaños alcanzan la mayoría absoluta del Congreso.",
+    cuerpo: [
+      ["p", "El Congreso tiene 350 escaños y la mayoría absoluta está en 176. Con este interactivo se puede probar cualquier combinación de partidos con los escaños que tiene cada uno en el recuento del Ministerio del Interior."],
+      ["modulo"],
+      ["h3", "Cómo leerlo"],
+      ["p", "Las sumas son aritmética: no reflejan pactos anunciados ni previstos. Mientras el recuento esté abierto los escaños cambian con cada actualización, y el resultado de la noche no incluye el voto de los residentes en el extranjero, que se cuenta días después y puede mover algún escaño."],
+    ] },
 ];
 const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; };
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

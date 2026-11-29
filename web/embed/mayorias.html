@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Suma tu mayoría · 29N</title>
+<link rel="stylesheet" href="comun.css">
+<style>
+  .marcador { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0 0 10px; }
+  .marcador .n { font-size: 46px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+  .marcador .n small { font-size: 18px; font-weight: 700; color: var(--tenue); letter-spacing: 0; }
+  .marcador .frase { font-size: 17px; font-weight: 700; }
+  .marcador .frase.si { color: var(--sube); } .marcador .frase.no { color: var(--tenue); }
+  .pista { position: relative; height: 34px; border-radius: 8px; background: var(--panel); overflow: hidden; display: flex; }
+  .pista span { height: 100%; flex: none; transition: width .25s; }
+  .meta { position: relative; height: 26px; margin-bottom: 14px; }
+  .meta i { position: absolute; top: -40px; width: 2px; height: 46px; background: var(--texto); }
+  .meta b { position: absolute; top: 8px; transform: translateX(-50%); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+  .partidos { display: flex; flex-wrap: wrap; gap: 8px; }
+  .partidos button { display: inline-flex; align-items: center; gap: 2px; padding: 9px 12px; border-radius: 10px; cursor: pointer;
+                     border: 2px solid var(--raya); background: #fff; color: var(--texto); font: inherit; font-size: 15px; font-weight: 600; }
+  .partidos button b { margin-left: 8px; font-weight: 800; }
+  .partidos button[aria-pressed="true"] { border-color: var(--texto); background: var(--panel); }
+  .partidos button:focus-visible { outline: 3px solid var(--verde); outline-offset: 2px; }
+  .acciones { margin-top: 12px; }
+  .acciones button { border: 0; background: none; padding: 4px 0; font: inherit; font-size: 14px; font-weight: 700; color: var(--verde);
+                     text-decoration: underline; cursor: pointer; }
+  @media (max-width: 480px) { .marcador .n { font-size: 38px; } .partidos button { padding: 8px 10px; font-size: 14px; } }
+</style>
+</head>
+<body data-modulo="mayorias">
+<div class="barra-estado" id="estado"></div>
+<div id="cuerpo" hidden>
+  <div class="marcador"><div class="n" id="suma"></div><div class="frase" id="frase"></div></div>
+  <div class="pista" id="pista"></div>
+  <div class="meta"><i id="raya"></i><b id="rotulo"></b></div>
+  <div class="partidos" id="partidos"></div>
+  <div class="acciones"><button type="button" id="borrar">Borrar la selección</button></div>
+</div>
+<div class="vacio" id="vacio" hidden></div>
+<p class="nota" id="nota"></p>
+<p class="fuente">Fuente: Ministerio del Interior, recuento provisional. Las sumas son aritmética con los escaños asignados en cada
+  momento: no reflejan pactos anunciados ni previstos. No incluye el voto de los residentes en el extranjero, que puede mover algún escaño.</p>
+<script src="comun.js"></script>
+<script>
+const ORIGEN = Q.get("datos") === "simulacro" ? "../data/simulacro_29n.json" : "../data/vivo_29n.json";
+const elegidos = new Set();
+let firma = "", D = null;
+const nombre = (p) => NOMBRE[p.f] && p.f !== "OTROS" ? NOMBRE[p.f] : p.s;
+const clave = (p) => p.f === "OTROS" ? "c" + p.c : p.f;
+
+function pintar() {
+  const a = D.nacional, estado = $("#estado");
+  estado.replaceChildren();
+  if (D.simulacro) estado.appendChild(el("span", "chip sello", "SIMULACRO"));
+  const con = a.partidos.filter((p) => p.e > 0).sort((x, y) => y.e - x.e || y.v - x.v);
+  const hay = a.escrutado > 0 && con.length > 0;
+  $("#cuerpo").hidden = !hay; $("#vacio").hidden = hay; $("#nota").textContent = "";
+  if (!hay) { $("#vacio").textContent = "Podrás hacer tus sumas cuando el Ministerio del Interior empiece a publicar el recuento."; return; }
+  const c1 = el("span", "chip"); c1.append(el("b", null, dec(a.escrutado, 1) + " %"), "escrutado" + (D.hora ? " · datos de las " + D.hora : ""));
+  estado.appendChild(c1);
+  const total = a.escanos_total, mayoria = Math.floor(total / 2) + 1, asignados = con.reduce((t, p) => t + p.e, 0);
+  if (asignados < total) estado.appendChild(el("span", "chip aviso", `Faltan ${total - asignados} escaños por asignar`));
+  const mios = con.filter((p) => elegidos.has(clave(p))), suma = mios.reduce((t, p) => t + p.e, 0);
+  const n = $("#suma"); n.replaceChildren(String(suma), el("small", null, " de " + total));
+  const f = $("#frase");
+  f.className = "frase " + (suma >= mayoria ? "si" : "no");
+  f.textContent = !mios.length ? "Elige partidos para sumar sus escaños"
+    : suma >= mayoria ? (suma === mayoria ? "Mayoría absoluta justa" : `Mayoría absoluta: ${suma - mayoria} más de los necesarios`)
+    : `Faltan ${mayoria - suma} para la mayoría absoluta`;
+  const pista = $("#pista"); pista.replaceChildren();
+  mios.forEach((p) => { const s = el("span"); s.style.width = 100 * p.e / total + "%"; s.style.background = COLOR[p.f] || "#8D98A6"; s.title = `${nombre(p)}: ${p.e}`; pista.appendChild(s); });
+  $("#raya").style.left = `calc(${100 * mayoria / total}% - 1px)`; $("#rotulo").style.left = 100 * mayoria / total + "%";
+  $("#rotulo").textContent = "Mayoría absoluta: " + mayoria;
+  const cont = $("#partidos"); cont.replaceChildren();
+  con.forEach((p) => {
+    const b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", elegidos.has(clave(p)));
+    b.append(punto(p.f), nombre(p), el("b", null, String(p.e)));
+    b.onclick = () => { const k = clave(p); elegidos.has(k) ? elegidos.delete(k) : elegidos.add(k); pintar(); avisarAltura(); };
+    cont.appendChild(b);
+  });
+  if (asignados < total) $("#nota").textContent = "El recuento aún no ha repartido todos los escaños: las sumas cambiarán con cada nuevo envío de datos.";
+}
+$("#borrar").onclick = () => { elegidos.clear(); pintar(); avisarAltura(); };
+async function cargar() {
+  try {
+    const d = await pedir(ORIGEN), f = JSON.stringify([d.hora, d.nacional.escrutado, d.nacional.partidos.map((p) => p.e)]);
+    if (f !== firma) { firma = f; D = d; pintar(); avisarAltura(); }
+  } catch (e) { if (!firma) { $("#vacio").hidden = false; $("#vacio").textContent = "Datos no disponibles en este momento."; avisarAltura(); } }
+}
+cargar(); setInterval(cargar, REFRESCO);
+</script>
+</body>
+</html>
