@@ -104,22 +104,34 @@ const MODULOS = [
       ["p", "Cada sección agrupa a los electores de unas pocas calles, entre 500 y 2.000 personas, que votan en el mismo colegio. Dentro de una sección las mesas se reparten por orden alfabético de apellidos, no por calles, de modo que la sección es el mayor detalle geográfico posible."],
       ["p", "Los datos son los del recuento provisional del Ministerio del Interior y no incluyen el voto de los residentes en el extranjero, que se cuenta días después."],
     ] },
+  { id: "mapa-municipios", pagina: "mapa", sufijo: "?nivel=municipios", nombre: "OC29N_mapa_municipios", titulo: "Mapa de resultados por municipio (versión ligera)",
+    texto: "La misma página del mapa, fija en el nivel municipal: no carga secciones ni busca calles, y no se acerca tanto. Buscador solo de municipios. Para notas donde baste el resultado del pueblo o se quiera el módulo más ligero.",
+    prueba: "&m=28079", alto: 720, altoMovil: 700,
+    titulares: ["Mapa: ¿qué partido ha ganado en tu municipio? Consulta el resultado del 29N pueblo a pueblo"],
+    entradilla: "Busca tu municipio y consulta quién ha ganado las elecciones generales, con cuántos votos y cómo ha cambiado respecto a 2023.",
+    cuerpo: [
+      ["p", "El mapa muestra el partido más votado en cada uno de los más de 8.100 municipios de España en las elecciones generales del 29 de noviembre. Cuanto más intenso es el color, mayor es la ventaja del ganador."],
+      ["modulo"],
+      ["h3", "Cómo usarlo"],
+      ["p", "Escribe el nombre de tu municipio en el buscador o pulsa sobre el mapa. La ficha recoge la participación, los votos y el porcentaje de cada candidatura y, para PP, PSOE y Vox, la diferencia en puntos con las generales de julio de 2023."],
+      ["p", "Los datos son los del recuento provisional del Ministerio del Interior y no incluyen el voto de los residentes en el extranjero, que se cuenta días después."],
+    ] },
 ];
 const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; };
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 function codigoWeb(m, prueba) {
-  const c = "oc29n-" + m.id, src = `${BASE}${m.id}.html${prueba ? m.prueba : ""}`;
+  const c = "oc29n-" + m.id, src = `${BASE}${m.pagina || m.id}.html${m.sufijo || ""}${prueba ? m.prueba : ""}`;
   return `<style>.${c}.${c}{display:block;width:100%;max-width:100%;margin:24px 0;border:0;height:${m.alto}px}@media (max-width:620px){.${c}.${c}{height:${m.altoMovil}px}}</style>\n` +
     `<iframe class="${c}" src="${src}" title="${m.titulo} · elecciones generales del 29N" loading="lazy"></iframe>`;
 }
 function codigoAmp(m, prueba) {
-  const src = `${BASE}${m.id}.html${prueba ? m.prueba : ""}#amp=1`;
+  const src = `${BASE}${m.pagina || m.id}.html${m.sufijo || ""}${prueba ? m.prueba : ""}#amp=1`;
   return `<amp-iframe width="750" height="${m.altoMovil}" heights="(min-width: 620px) ${m.alto}px, ${m.altoMovil}px" layout="responsive" frameborder="0" resizable sandbox="allow-scripts allow-same-origin" src="${src}">\n` +
     `<amp-img placeholder layout="fill" src="https://statics.atresmedia.com/elecciones/loading_icon.gif"></amp-img>\n` +
     `<div overflow tabindex="0" role="button" aria-label="Ver más" style="padding:8px;text-align:center;background:#027a35;color:#ffffff;font-weight:700">Ver más</div>\n</amp-iframe>`;
 }
 function codigoScript(m, prueba) {
-  return `<iframe id="oc29n-${m.id}" src="${BASE}${m.id}.html${prueba ? m.prueba : ""}" title="${m.titulo} · elecciones generales del 29N" style="width:100%;border:0;display:block" height="${m.altoMovil}"></iframe>\n` +
+  return `<iframe id="oc29n-${m.id}" src="${BASE}${m.pagina || m.id}.html${m.sufijo || ""}${prueba ? m.prueba : ""}" title="${m.titulo} · elecciones generales del 29N" style="width:100%;border:0;display:block" height="${m.altoMovil}"></iframe>\n` +
     `<script>addEventListener("message",function(e){if(e.origin==="${ORIGEN}"&&e.data&&e.data.origen==="ondacero-29n"){var f=document.getElementById("oc29n-"+e.data.modulo);if(f)f.style.height=e.data.alto+"px"}});<\/script>`;
 }
 const cuerpoHtml = (m) => m.cuerpo.map(([t, x]) => t === "modulo" ? `<p>[GRÁFICO: ${m.nombre}]</p>` : t === "h3" ? `<h3 class="article-title-1">${esc(x)}</h3>` : `<p>${esc(x)}</p>`).join("\n");
@@ -140,7 +152,7 @@ function pintar() {
     const s = el("section", "tarjeta modulo");
     s.append(el("h2", null, m.titulo), el("p", null, m.texto));
     const marco = el("div", "marco"), f = el("iframe");
-    f.id = "oc29n-" + m.id; f.src = `${BASE}${m.id}.html${prueba ? m.prueba : ""}`; f.height = m.alto; f.title = m.titulo; f.setAttribute("scrolling", "no");
+    f.id = "oc29n-" + m.id; f.src = `${BASE}${m.pagina || m.id}.html${m.sufijo || ""}${prueba ? m.prueba : ""}`; f.height = m.alto; f.title = m.titulo; f.setAttribute("scrolling", "no");
     marco.appendChild(f); s.appendChild(marco);
 
     s.appendChild(el("h3", null, "1. El módulo para el CMS"));

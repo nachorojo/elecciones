@@ -12,6 +12,7 @@
   y datos/sec/g/NN.json (cartografía de secciones del INE). Si una provincia no tiene ficheros de sección, se queda en
   el nivel municipal. Las direcciones se buscan en CartoCiudad (CNIG): lo que se escribe en el buscador viaja a ese servicio.
     ?m=28079  abre un municipio      ?base=0  sin mapa de fondo      ?calles=0  sin búsqueda de direcciones
+    ?nivel=municipios  versión ligera: solo municipios (no carga secciones ni busca calles)
 -->
 <link rel="stylesheet" href="comun.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -98,7 +99,10 @@
 <script src="comun.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const GRIS = "#8D98A6", BASE = Q.get("base") !== "0", CALLES = Q.get("calles") !== "0";
+const SOLO_MUN = Q.get("nivel") === "municipios";
+if (SOLO_MUN) document.body.dataset.modulo = "mapa-municipios";      // para el aviso de altura al iframe
+const GRIS = "#8D98A6", BASE = Q.get("base") !== "0", CALLES = !SOLO_MUN && Q.get("calles") !== "0";
+if (!CALLES) { $("#q").placeholder = "Busca tu municipio"; $("#q").setAttribute("aria-label", "Buscar municipio"); }
 const Z_SEC = 11.5;                       // desde este zoom se pintan secciones en lugar de municipios
 const GEO = "https://www.cartociudad.es/geocoder/api/geocoder/";
 const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
@@ -173,6 +177,7 @@ function cargarProv(p) {
   }).catch(() => (SEC[p] = null));          // sin ficheros de sección para esa provincia: se queda en municipios
 }
 async function nivel() {
+  if (SOLO_MUN) return;
   const cerca = mapa.getZoom() >= Z_SEC, vista = mapa.getBounds(), mio = ++turno;
   const provs = cerca ? Object.keys(cajas).filter((p) => cajas[p].intersects(vista))
     .sort((a, b) => mapa.distance(cajas[a].getCenter(), vista.getCenter()) - mapa.distance(cajas[b].getCenter(), vista.getCenter())).slice(0, 4) : [];
@@ -261,7 +266,7 @@ async function inicio() {
     const [d, g] = await Promise.all([pedir("datos/mapa_29n.json"), pedir("datos/mapa_geo.json")]);
     D = d;
     indice = Object.entries(D.mun).map(([id, m]) => ({ id, n: m[0], k: norm(m[0]), c: m[1] })).sort((a, b) => b.c - a.c);
-    mapa = L.map("mapa", { preferCanvas: true, zoomSnap: .25, minZoom: 5, maxZoom: 18, maxBounds: [[26, -20], [45, 6]], attributionControl: false, zoomControl: false });
+    mapa = L.map("mapa", { preferCanvas: true, zoomSnap: .25, minZoom: 5, maxZoom: SOLO_MUN ? 13 : 18, maxBounds: [[26, -20], [45, 6]], attributionControl: false, zoomControl: false });
     L.control.zoom({ position: "bottomright" }).addTo(mapa);
     mapa.fitBounds(VISTAS.pen);
     // El mapa de fondo (calles y carreteras del IGN) solo se pide al acercarse: la primera carga no depende de él.
@@ -282,7 +287,7 @@ async function inicio() {
     const gana = {};
     Object.values(D.mun).forEach((m) => { if (m[4][0]) { const i = m[4][0][0]; gana[i] = (gana[i] || 0) + 1; } });
     Object.entries(gana).sort((a, b) => b[1] - a[1]).slice(0, 9).forEach(([i]) => { const s = el("span"); s.append(punto(D.partidos[i][1]), D.partidos[i][0]); $("#leyenda").appendChild(s); });
-    $("#sub").textContent = `${D.fecha} · recuento al ${dec(D.escrutado, 2)} % · por municipio y, al acercarse, por sección censal`;
+    $("#sub").textContent = `${D.fecha} · recuento al ${dec(D.escrutado, 2)} % · ${SOLO_MUN ? "color más intenso, más ventaja" : "por municipio y, al acercarse, por sección censal"}`;
     $("#cargando").hidden = true;
     const m0 = Q.get("m"); if (m0 && D.mun[m0]) irMunicipio(m0);
   } catch (e) { $("#cargando").textContent = "No se ha podido cargar el mapa. Vuelve a intentarlo en unos minutos."; }
