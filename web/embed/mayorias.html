@@ -85,11 +85,14 @@ function pintar() {
 $("#borrar").onclick = () => { elegidos.clear(); pintar(); avisarAltura(); };
 async function cargar() {
   try {
-    const d = await pedir(ORIGEN), f = JSON.stringify([d.hora, d.nacional.escrutado, d.nacional.partidos.map((p) => p.e)]);
+    const d = await pedir(ORIGEN); FIN = (d.escrutado ?? (d.nacional && d.nacional.escrutado) ?? 0) >= 99.9;
+    const f = JSON.stringify([d.hora, d.nacional.escrutado, d.nacional.partidos.map((p) => p.e)]);
     if (f !== firma) { firma = f; D = d; pintar(); avisarAltura(); }
   } catch (e) { if (!firma) { $("#vacio").hidden = false; $("#vacio").textContent = "Datos no disponibles en este momento."; avisarAltura(); } }
 }
-cargar(); setInterval(cargar, REFRESCO);
+// Con el recuento terminado ya no hay nada nuevo que pedir: se deja de refrescar (y de gastar peticiones).
+let FIN = false;
+cargar(); const reloj = setInterval(() => { if (FIN) clearInterval(reloj); else cargar(); }, REFRESCO);
 </script>
 </body>
 </html>

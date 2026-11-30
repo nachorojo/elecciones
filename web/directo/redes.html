@@ -538,7 +538,8 @@ $("#descargar").addEventListener("click", () => {
 });
 if (Q.has("limpio")) document.body.classList.add("limpio");
 cargar();
-setInterval(cargar, 15000);
+// Con el recuento terminado (99,9 % o más) se deja de pedir el fichero cada 15 s.
+const reloj = setInterval(() => { if (D && D.nacional.escrutado >= 99.9) clearInterval(reloj); else cargar(); }, 15000);
 </script>
 </body>
 </html>

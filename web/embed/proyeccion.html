@@ -121,11 +121,14 @@ function pintar(d) {
 }
 async function cargar() {
   try {
-    const d = await pedir(ORIGEN), f = JSON.stringify(d);
+    const d = await pedir(ORIGEN); FIN = (d.escrutado ?? (d.nacional && d.nacional.escrutado) ?? 0) >= 99.9;
+    const f = JSON.stringify(d);
     if (f !== firma) { firma = f; pintar(d); avisarAltura(); }
   } catch (e) { if (!firma) { $("#cuerpo").replaceChildren(el("div", "vacio", "Datos no disponibles en este momento.")); avisarAltura(); } }
 }
-cargar(); setInterval(cargar, REFRESCO);
+// Con el recuento terminado ya no hay nada nuevo que pedir: se deja de refrescar (y de gastar peticiones).
+let FIN = false;
+cargar(); const reloj = setInterval(() => { if (FIN) clearInterval(reloj); else cargar(); }, REFRESCO);
 </script>
 </body>
 </html>

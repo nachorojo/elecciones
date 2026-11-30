@@ -3,6 +3,82 @@
 Escrito el 2026-10-23 para retomar el trabajo desde otro PC **solo con GitHub** y sin acceso a la conversación
 original. Léelo entero antes de tocar nada; después lee `CLAUDE.md` (hallazgos y decisiones, más largo).
 
+## 00. PROYECTO DURMIENTE: cómo reutilizarlo en otras elecciones (escrito el 2026-11-30)
+El 29N se hizo entero con esto (ver cabecera de `CLAUDE.md`). Queda parado, sin procesos en marcha. Lo de abajo es lo que
+hay que saber para despertarlo en unas generales, europeas, municipales o autonómicas. Los apartados 0, 0a y 0b son el
+detalle de la jornada del 29N y sirven de plantilla.
+
+### Qué quedó hecho el 29 y el 30 de noviembre (no está en el cuerpo de CLAUDE.md)
+- **Noche electoral real:** `captura_29n --publicar --cada-previa 10` desde las 17:44; recuento desde las 21:05 (Interior no dio
+  nada entre las 20:00 y las 21:00); 99,99 % a las 03:12. De madrugada, `--cada 30` para no gastar despliegues. El `git push`
+  falló tres veces por la red de la casa («Empty reply from server») y se recuperó solo en el envío siguiente.
+- **Hecho sobre la marcha:** dos decimales en participación; `directo/sondeo.html` (sondeos para OBS, pantalla y faldón
+  comparativo; los datos se escriben a mano en `web/data/sondeo_29n.json`); embed «Suma tu mayoría»; la pieza de bloques se
+  llama «¿Quién suma 176?» (**«Pactómetro» es marca registrada de laSexta: no usarla**).
+- **Después del recuento:** `--mesas` (ficheros por mesa de las 52 provincias); `pipeline.municipios_csv` (CSV por municipio
+  para Redacción); `pipeline.export_municipios_29n` (el 29N en la vista municipal de la web); `pipeline.curiosidades_29n`
+  (53 temas; corregidas tres reglas tras revisar los resultados); `pipeline.export_secciones_29n` (resultados por sección
+  desde las mesas: cuadra al voto con el total nacional y coincide con el mapa de El País en la sección comprobada).
+- **Embed público `embed/mapa.html`:** municipios y, al acercarse, secciones censales sobre el mapa de calles del IGN, con
+  buscador de municipios y de direcciones (CartoCiudad). `?nivel=municipios` es la versión ligera. Datos compactos en
+  `web/embed/datos/` (`pipeline.export_embed_mapa`; la cartografía de secciones se baja del INE **desde la nube** con
+  `export_mapa.descargar_secciones(2026, …)` y `export_embed_mapa --secciones CARPETA`; necesita `shapely`).
+- **Piezas para redes:** tema «Un municipio» con selector por nombre.
+- **Puerta de las páginas internas** (`web/puerta.js`): sin la llave en la dirección (`?llave=…`, una vez por navegador)
+  redirigen a ondacero.es. Es discreción, no seguridad. La llave no está en la repo (solo su huella); la tiene Nacho.
+- **Voto exterior:** no llega por la API en vivo. Con el recuento provisional, solo Asturias estaba en el aire (al Frente
+  Amplio le faltaban 121 votos para quitar un escaño al PSOE). El lector deja los campos del CERA a cero
+  (`escrutinio_29n.py`): si un día la API los trae, hay que leerlos.
+
+### Qué se reutiliza tal cual y qué hay que rehacer en cada convocatoria
+| Pieza | Otras generales | Europeas / municipales (Interior) | Autonómicas |
+|---|---|---|---|
+| Captura y lector de la API de medios (`captura_29n`, `escrutinio_29n`) | Sí, si Interior mantiene el formato: comprobar con su manual y en sus simulacros | El formato es de la misma familia, pero cambia el tipo de elección (el «2» de las rutas) y el registro: revisar campos | **No**: las organiza cada comunidad, con otro proveedor y otro formato. Hay que escribir un lector nuevo que produzca el mismo `vivo_*.json` |
+| Web, gráficos de OBS, redes, embeds (leen `vivo_29n.json`) | Sí | Sí, sin hemiciclo de 350 ni provincias en europeas (circunscripción única) | Sí, cambiando número de escaños, mayoría y circunscripciones |
+| Motor de escaños (`escanos.py`, D'Hondt con barrera) | Sí | Europeas: sin barrera, circunscripción única. Municipales: 5 % por municipio | Sí, con la barrera y las circunscripciones de cada estatuto (3 % o 5 %, por provincia, isla o comunidad) |
+| Proyección de la noche (`noche.py`, `proyeccion_29n.py`) | Sí; la base pasa a ser el 29N por municipio | Solo con una base por municipio de una elección comparable | Igual: base = las autonómicas anteriores por municipio |
+| Mapa incrustable y secciones | Sí; la cartografía de secciones es por año | Sí | Sí, limitado a la comunidad |
+| Clasificación de candidaturas en espacios (`AGRUPACION`, `convocatoria_29n.py`, colores) | **Rehacer**: sale del BOE y de los códigos de la API de esa convocatoria | Rehacer | Rehacer (partidos y coaliciones propios) |
+| Constantes de 2023 en las páginas (`E2023`, `E2023_PROV`, avances de participación) | **Rehacer** con el 29N como elección anterior | Rehacer | Rehacer |
+
+Los nombres de fichero y de módulo llevan «29n» incrustado. Para otra convocatoria lo razonable es copiar y renombrar
+(`vivo_XX.json`, `captura_XX`), no parametrizar a toda prisa la víspera.
+
+### Lista para despertarlo (unas seis semanas antes)
+1. Leer este apartado, la cabecera de `CLAUDE.md` y `DOMINGO_29N.md`.
+2. Pedir a quien organice la elección las credenciales y el manual de la API de medios, y las fechas de sus simulacros.
+   Todo lo que funcionó el 29N se había probado antes en dos simulacros (18-N y 25-N): **no saltárselos**.
+3. Candidaturas proclamadas (BOE o boletín autonómico) → clasificación en espacios → validarla con Redacción.
+4. Rehacer las constantes de la elección anterior y la base de la proyección.
+5. Netlify: mirar el saldo de créditos (cada `git push` son unos 15) y decidir la cadencia de subidas.
+6. La víspera y la jornada: apartados 0 y 0b de este documento.
+7. Al terminar: `--mesas`, CSV por municipio, exportadores de municipio y sección, curiosidades (revisar los temas raros
+   antes de dárselos a Redacción: ver la nota de CLAUDE.md sobre Gáldar, Gallués y «vota como España»).
+
+### Lecciones del 29N que no hay que volver a aprender
+- La captura solo escribe cuando hay envío nuevo: el silencio no es un fallo. Interior manda avances que se corrigen varias
+  veces y deja huecos de 40 minutos.
+- Nunca empujar a la rama que publica el PC mientras la captura corre: se trabaja en otra rama y el PC hace
+  `git pull --no-edit origin <rama>`; el cambio sube con el siguiente envío.
+- En PowerShell un clic dentro de la ventana la congela («Seleccionar» en el título): Intro la libera.
+- El atributo `hidden` no oculta un elemento con `display:flex` en su CSS: hace falta `[hidden]{display:none!important}`
+  (pasó dos veces).
+- El recuento provisional puede traer mesas mal grabadas (Gallués): los temas «curiosos» de municipios muy pequeños se
+  comprueban antes de publicarlos.
+- La proyección acertó el orden y la mayoría desde el 10 % escrutado (PP 135/134 al final; sobrestimó al PSOE en 4-5 y
+  subestimó a Vox en 3). **Pendiente** medirla envío a envío con lo grabado en `datos/29n_envios`
+  (`captura_29n --repetir CARPETA`, `analisis_prueba`).
+
+### Costes mientras duerme
+- **Nada corre**: ni captura, ni tareas programadas, ni peticiones a Interior. GitHub, INE, IGN y CartoCiudad son gratuitos.
+- **Netlify es lo único que puede gastar**, y solo por visitas: 20 créditos por GB servido y 2 por cada 10.000 peticiones
+  (cifras de noviembre de 2026; comprobar en el panel). No hay despliegues si no se hace `git push`.
+  - Los módulos pequeños (proyección, escaños en el aire, suma tu mayoría) gastan poco y ya no se refrescan con el recuento cerrado.
+  - **El mapa es el que pesa**: alrededor de 1 MB por visita, es decir, unos 20 créditos por cada 1.000 visitas.
+    Mientras siga incrustado en artículos con tráfico, consume de la bolsa de 5.000 créditos que comparten todos los
+    proyectos de la cuenta. Para coste cero de verdad hay que retirar los iframes de los artículos (o sustituirlos por una imagen).
+- La cuota del plan Pro de Netlify es de la cuenta, no de este proyecto.
+
 ## 0b. Domingo 29N: horario (escrito el 2026-11-27)
 Un solo PC capturando, el del trabajo (el probado el 18-N y el 25-N). Los pasos numerados son los del apartado 0.
 **Guía paso a paso para delegar la jornada (sin conocer el proyecto): [DOMINGO_29N.md](DOMINGO_29N.md).**

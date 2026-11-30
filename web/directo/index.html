@@ -568,7 +568,8 @@ $("#v-prov").addEventListener("change", (e) => {     // cambia de provincia sin 
   if (D) pintarProvincia();
 });
 cargar();
-setInterval(cargar, 15000);
+// Con el recuento terminado (99,9 % o más) se deja de pedir el fichero cada 15 s.
+const reloj = setInterval(() => { if (D && D.nacional.escrutado >= 99.9) clearInterval(reloj); else cargar(); }, 15000);
 if (BUCLE) setInterval(siguiente, 1000 * Math.max(4, Number(Q.get("cada")) || 12));
 else if (VISTA === "faldon") setInterval(() => { if (D) { pagina++; pintarFaldon(); } }, PASO);
 </script>
