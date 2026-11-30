@@ -67,11 +67,11 @@ def datos(el: str = "2026") -> dict:
             "provincias": {k: p["nombre"] for k, p in vivo["provincias"].items()}, "partidos": tabla, "mun": mun}
 
 
-def _anillo(coords: list) -> list[int]:
+def _anillo(coords: list, q: int = Q) -> list[int]:
     out: list[int] = []
     px = py = 0
     for i, (x, y) in enumerate(coords):
-        qx, qy = round(x * Q), round(y * Q)
+        qx, qy = round(x * q), round(y * q)
         if i and qx == px and qy == py:
             continue
         out += [qx - px, qy - py] if i else [qx, qy]
@@ -90,6 +90,33 @@ def geometria() -> dict:
     return {"q": Q, "f": out}
 
 
+def geometria_secciones(descarga: Path, salida: Path = SALIDA / "sec" / "g", q: int = 10000) -> dict:
+    """Cartografía de secciones de 2026 por provincia, en el mismo formato compacto: web/embed/datos/sec/g/NN.json.
+
+    `descarga`: carpeta con las páginas de `export_mapa.descargar_secciones(2026, carpeta)` (GeoServer del INE; se puede
+    bajar desde la nube). Simplifica cada provincia como cobertura (necesita shapely) y cuantiza a 0,0001 grados."""
+    import tempfile
+
+    from . import export_mapa as M
+    with tempfile.TemporaryDirectory() as tmp:
+        res = M.construir_secciones(descarga, 2026, salida=Path(tmp))
+        salida.mkdir(parents=True, exist_ok=True)
+        peso = 0
+        for f in sorted((Path(tmp) / "2026").glob("*.geojson")):
+            out = []
+            for ft in json.loads(f.read_text(encoding="utf-8"))["features"]:
+                g = ft["geometry"]
+                pols = g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]] if g["type"] == "Polygon" else []
+                cod = [[a for a in (_anillo(r, q) for r in pol) if len(a) >= 8] for pol in pols]
+                cod = [p for p in cod if p]
+                if cod:
+                    out.append([ft["properties"]["s"], cod])
+            d = salida / f"{f.stem}.json"
+            d.write_text(json.dumps({"q": q, "f": out}, separators=(",", ":")), encoding="utf-8")
+            peso += d.stat().st_size
+    return res | {"bytes_compacto": peso}
+
+
 def main() -> None:
     SALIDA.mkdir(parents=True, exist_ok=True)
     d, g = datos(), geometria()
@@ -102,4 +129,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if len(sys.argv) > 2 and sys.argv[1] == "--secciones":        # python -m pipeline.export_embed_mapa --secciones CARPETA
+        print(geometria_secciones(Path(sys.argv[2])))
+    else:
+        main()

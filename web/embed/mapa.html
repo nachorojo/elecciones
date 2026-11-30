@@ -4,7 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Mapa de resultados por municipio · 29N</title>
+<title>Mapa de resultados por municipio y sección · 29N</title>
+<!--
+  Mapa incrustable del 29N. De lejos, el partido más votado en cada municipio; al acercarse (o al buscar una calle),
+  en cada sección censal, sobre el mapa de calles del IGN. Datos: datos/mapa_29n.json y mapa_geo.json (municipios,
+  pipeline/export_embed_mapa.py) y, por provincia y bajo demanda, datos/sec/NN.json (pipeline/export_secciones_29n.py)
+  y datos/sec/g/NN.json (cartografía de secciones del INE). Si una provincia no tiene ficheros de sección, se queda en
+  el nivel municipal. Las direcciones se buscan en CartoCiudad (CNIG): lo que se escribe en el buscador viaja a ese servicio.
+    ?m=28079  abre un municipio      ?base=0  sin mapa de fondo      ?calles=0  sin búsqueda de direcciones
+-->
 <link rel="stylesheet" href="comun.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
@@ -14,25 +22,28 @@
   #mapa { position: absolute; inset: 0; background: #eef1f4; }
   .leaflet-container { font: inherit; }
   .tarjeta { position: absolute; z-index: 1100; background: #fff; border-radius: 10px; box-shadow: 0 2px 12px rgba(20, 24, 31, .18); }
-  #buscador { top: 12px; left: 12px; width: 300px; max-width: calc(100% - 24px); padding: 12px; }
+  #buscador { top: 12px; left: 12px; width: 310px; max-width: calc(100% - 24px); padding: 12px; }
   #buscador h1 { font-size: 16px; font-weight: 800; margin: 10px 0 2px; }
   #buscador .sub { font-size: 12.5px; color: var(--tenue); margin: 0 0 8px; }
   #q { width: 100%; font: inherit; font-size: 16px; padding: 9px 12px; border: 1.5px solid var(--raya); border-radius: 8px; color: var(--texto); background: #fff; }
   #q:focus { outline: none; border-color: var(--verde); }
-  #sug { list-style: none; margin: 6px 0 0; padding: 0; max-height: 264px; overflow: auto; }
+  #sug { list-style: none; margin: 6px 0 0; padding: 0; max-height: 300px; overflow: auto; }
+  #sug:empty { margin: 0; }
   #sug li { padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 15px; font-weight: 600; }
   #sug li span { font-weight: 400; color: var(--tenue); font-size: 13px; }
   #sug li.activo, #sug li:hover { background: var(--panel); }
+  #sug li.rotulo { cursor: default; background: none; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tenue); padding: 8px 10px 2px; }
   #leyenda { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 12.5px; font-weight: 600; }
   #leyenda span { white-space: nowrap; }
   #atajos { left: 12px; bottom: 28px; display: flex; overflow: hidden; }
   #atajos button { border: 0; background: #fff; font: inherit; font-size: 13px; font-weight: 700; padding: 8px 12px; cursor: pointer; color: var(--texto); }
   #atajos button + button { border-left: 1px solid var(--raya); }
   #atajos button:hover { background: var(--panel); }
+  #nivel { left: 50%; transform: translateX(-50%); bottom: 28px; padding: 7px 14px; font-size: 13px; font-weight: 700; color: var(--tenue); white-space: nowrap; }
   #ficha { top: 12px; right: 12px; width: 330px; max-width: calc(100% - 24px); max-height: calc(100% - 52px); overflow: auto; }
   #ficha header { background: var(--verde); color: #fff; padding: 12px 40px 12px 14px; border-radius: 10px 10px 0 0; position: relative; }
   #ficha header b { display: block; font-size: 18px; font-weight: 800; line-height: 1.2; }
-  #ficha header span { font-size: 13px; opacity: .92; }
+  #ficha header span { display: block; font-size: 13px; opacity: .92; }
   #cerrar { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
   #cerrar:hover { background: rgba(255, 255, 255, .18); }
   #ficha .cuerpo { padding: 10px 14px 12px; }
@@ -46,6 +57,7 @@
   #ficha td.d { width: 54px; font-size: 13px; color: var(--tenue); }
   #ficha td.d.sube { color: var(--sube); } #ficha td.d.baja { color: var(--baja); }
   #ficha .pie { font-size: 12px; color: var(--tenue); margin: 8px 0 0; }
+  #ficha .enlace { border: 0; background: none; padding: 6px 0 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--verde); text-decoration: underline; cursor: pointer; }
   #cargando { position: absolute; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--tenue); background: #eef1f4; }
   .fuente { margin: 8px 2px 0; padding-top: 8px; }
   @media (max-width: 700px) {
@@ -54,39 +66,45 @@
     #buscador h1, #buscador .sub, #leyenda { display: none; }
     #ficha { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-width: none; max-height: 58%; border-radius: 12px 12px 0 0; }
     #ficha header { border-radius: 12px 12px 0 0; }
-    #atajos { bottom: 26px; } #marco.con-ficha #atajos { display: none; }
+    #atajos { bottom: 26px; } #marco.con-ficha #atajos, #marco.con-ficha #nivel { display: none; }
+    #nivel { left: auto; right: 12px; transform: none; bottom: 26px; }
     .leaflet-control-zoom { display: none; }
   }
 </style>
 </head>
 <body data-modulo="mapa">
 <div id="marco">
-  <div id="mapa" role="application" aria-label="Mapa de España con el partido más votado en cada municipio"></div>
+  <div id="mapa" role="application" aria-label="Mapa de España con el partido más votado en cada municipio y sección censal"></div>
   <div id="buscador" class="tarjeta">
-    <input id="q" type="search" placeholder="Busca tu municipio" autocomplete="off" aria-label="Buscar municipio" aria-controls="sug">
+    <input id="q" type="search" placeholder="Busca un municipio o una calle" autocomplete="off" aria-label="Buscar municipio o dirección" aria-controls="sug">
     <ul id="sug" role="listbox"></ul>
-    <h1>Partido más votado en cada municipio</h1>
+    <h1>Partido más votado</h1>
     <p class="sub" id="sub"></p>
     <div id="leyenda"></div>
   </div>
   <div id="atajos" class="tarjeta"><button type="button" data-v="pen">Península</button><button type="button" data-v="can">Canarias</button></div>
+  <div id="nivel" class="tarjeta" hidden></div>
   <div id="ficha" class="tarjeta" hidden>
-    <header><b id="f-n"></b><span id="f-s"></span><button id="cerrar" type="button" aria-label="Cerrar">×</button></header>
-    <div class="cuerpo"><div id="pila"></div><table><thead><tr><th>Candidatura</th><th>Votos</th><th>% voto</th><th>± 2023</th></tr></thead><tbody id="f-t"></tbody></table><p class="pie" id="f-p"></p></div>
+    <header><b id="f-n"></b><span id="f-s"></span><span id="f-s2"></span><button id="cerrar" type="button" aria-label="Cerrar">×</button></header>
+    <div class="cuerpo"><div id="pila"></div><table><thead><tr><th>Candidatura</th><th>Votos</th><th>% voto</th><th>± 2023</th></tr></thead><tbody id="f-t"></tbody></table>
+      <p class="pie" id="f-p"></p><button type="button" class="enlace" id="f-mun" hidden></button></div>
   </div>
   <div id="cargando">Cargando el mapa…</div>
 </div>
 <p class="fuente">Fuente: Ministerio del Interior, recuento provisional de las elecciones generales del 29 de noviembre de 2026; no incluye el voto de los
   residentes en el extranjero. Porcentajes sobre votos válidos. «± 2023»: diferencia en puntos con las generales de julio de 2023, solo donde la
-  candidatura es comparable (PP con PP y UPN). Límites municipales: INE. Mapa de fondo: © Instituto Geográfico Nacional.</p>
+  candidatura y el territorio son comparables (PP con PP y UPN). Límites de municipios y secciones censales: INE. Mapa de fondo: © Instituto Geográfico
+  Nacional. Búsqueda de direcciones: CartoCiudad (CNIG).</p>
 <script src="comun.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-const GRIS = "#8D98A6", BASE = Q.get("base") !== "0";
+const GRIS = "#8D98A6", BASE = Q.get("base") !== "0", CALLES = Q.get("calles") !== "0";
+const Z_SEC = 11.5;                       // desde este zoom se pintan secciones en lugar de municipios
+const GEO = "https://www.cartociudad.es/geocoder/api/geocoder/";
 const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-const colorDe = (i) => COLOR[D.partidos[i][1]] || GRIS;
 const VISTAS = { pen: [[35.9, -9.5], [43.9, 4.4]], can: [[27.5, -18.3], [29.5, -13.3]] };
-let D, mapa, capa, indice = [], capas = {}, elegido = null, activo = -1;
+let D, mapa, capaMun, indice = [], capas = {}, cajas = {}, elegida = null, activo = -1, marca = null, turno = 0;
+const SEC = {};                           // por provincia: null (no hay datos de sección), promesa o {p, s, capa, capas}
 
 // Geometría: anillos como lista plana de enteros (primer punto absoluto y el resto, diferencias), en grados × q.
 function aGeoJSON(g) {
@@ -94,72 +112,146 @@ function aGeoJSON(g) {
   return { type: "FeatureCollection", features: g.f.map(([id, pols]) => ({ type: "Feature", properties: { id },
     geometry: { type: "MultiPolygon", coordinates: pols.map((p) => p.map(anillo)) } })) };
 }
-function estilo(ft) {
-  const m = D.mun[ft.properties.id], top = m && m[4][0];
-  if (!top || !m[3]) return { fillColor: "#c9cfd8", fillOpacity: .35, weight: .3, color: "#fff" };
-  const t = Math.min(1, Math.max(0, (100 * top[1] / m[3] - 25) / 35));
-  return { fillColor: colorDe(top[0]), fillOpacity: .38 + .5 * t, weight: .3, color: "#fff" };
+// Una fila de resultados es [electores, votantes, válidos, [[partido, votos]…], [% 2023 de PP, PSOE, Vox], …].
+const filaMun = (id) => { const m = D.mun[id]; return m && { partidos: D.partidos, censo: m[1], votantes: m[2], validos: m[3], filas: m[4], antes: m[5], esc: m[6] }; };
+const filaSec = (id) => { const P = SEC[id.slice(0, 2)], s = P && P.s && P.s[id]; return s && { partidos: P.p, censo: s[0], votantes: s[1], validos: s[2], filas: s[3], antes: s[4], mesas: s[5], esc: s[6] }; };
+function estilo(r) {
+  const top = r && r.filas[0], cerca = mapa.getZoom() >= 14.5;
+  if (!top || !r.validos) return { fillColor: "#c9cfd8", fillOpacity: cerca ? .15 : .35, weight: cerca ? 1 : .3, color: cerca ? "#5b6470" : "#fff" };
+  const t = Math.min(1, Math.max(0, (100 * top[1] / r.validos - 25) / 35));
+  // Con las calles a la vista el color se aclara para que se lea el mapa de fondo.
+  return { fillColor: COLOR[r.partidos[top[0]][1]] || GRIS, fillOpacity: (.38 + .5 * t) * (cerca ? .55 : 1), weight: cerca ? 1 : .3, color: cerca ? "#3d4651" : "#fff" };
 }
 const lugar = (id) => D.provincias[id.slice(0, 2)] || "";
+const capaDe = (id) => id.length === 5 ? capas[id] : (SEC[id.slice(0, 2)] || {}).capas && SEC[id.slice(0, 2)].capas[id];
+const restaurar = (id) => { const c = capaDe(id); if (c) c.setStyle(estilo(id.length === 5 ? filaMun(id) : filaSec(id))); };
 
 function ficha(id) {
-  const m = D.mun[id], marco = $("#marco");
-  if (elegido && capas[elegido]) capa.resetStyle(capas[elegido]);
-  elegido = m ? id : null;
-  $("#ficha").hidden = !m; marco.classList.toggle("con-ficha", !!m);
-  if (!m) return;
-  if (capas[id]) { capas[id].setStyle({ weight: 2.5, color: "#14181f" }); capas[id].bringToFront(); }
-  const [nombre, censo, votantes, validos, filas, antes, esc] = m;
-  $("#f-n").textContent = nombre;
-  $("#f-s").textContent = `${lugar(id)} · participación ${dec(100 * votantes / censo, 1)} % · ${num(censo)} electores`;
+  const r = id && (id.length === 5 ? filaMun(id) : filaSec(id)), marco = $("#marco");
+  if (elegida) restaurar(elegida);
+  elegida = r ? id : null;
+  $("#ficha").hidden = !r; marco.classList.toggle("con-ficha", !!r);
+  if (!r) return;
+  const c = capaDe(id); if (c) { c.setStyle({ weight: 3, color: "#14181f" }); c.bringToFront(); }
+  const mun = id.slice(0, 5), esSec = id.length > 5, nombre = D.mun[mun] ? D.mun[mun][0] : "";
+  $("#f-n").textContent = nombre + (esSec ? "" : "");
+  $("#f-s").textContent = esSec ? `Distrito ${id.slice(5, 7)}, sección ${id.slice(7)} · ${lugar(id)}` : lugar(id);
+  $("#f-s2").textContent = `Participación ${r.censo ? dec(100 * r.votantes / r.censo, 1) : "—"} % · ${num(r.censo)} electores` + (esSec && r.mesas ? ` · ${r.mesas} ${r.mesas === 1 ? "mesa" : "mesas"}` : "");
   const pila = $("#pila"), cuerpo = $("#f-t"); pila.replaceChildren(); cuerpo.replaceChildren();
   let listado = 0;
-  filas.forEach(([i, v]) => {
-    const [nom, fam] = D.partidos[i], pct = 100 * v / validos, k = ["PP", "PSOE", "VOX"].indexOf(fam);
-    const s = el("span"); s.style.width = pct + "%"; s.style.background = colorDe(i); pila.appendChild(s);
+  r.filas.forEach(([i, v]) => {
+    const [nom, fam] = r.partidos[i], pct = r.validos ? 100 * v / r.validos : 0, k = ["PP", "PSOE", "VOX"].indexOf(fam);
+    const s = el("span"); s.style.width = pct + "%"; s.style.background = COLOR[fam] || GRIS; pila.appendChild(s);
     const tr = el("tr"), td = el("td"); td.append(punto(fam), nom);
-    const d = k >= 0 && antes[k] != null ? pct - antes[k] : null;
+    const d = k >= 0 && r.antes && r.antes[k] != null ? pct - r.antes[k] : null;
     tr.append(td, el("td", null, num(v)), el("td", "p", dec(pct, 1)),
       el("td", "d" + (d == null ? "" : d > 0.05 ? " sube" : d < -0.05 ? " baja" : ""), d == null ? "—" : (d > 0 ? "+" : d < 0 ? "−" : "") + dec(Math.abs(d), 1)));
     cuerpo.appendChild(tr); listado += v;
   });
-  $("#f-p").textContent = `Resto de candidaturas y voto en blanco: ${num(validos - listado)} votos.` +
-    (esc != null ? ` Recuento al ${dec(esc, 2)} % en este municipio.` : "");
+  if (!r.filas.length) { const tr = el("tr"), td = el("td", null, "Sin votos contados"); td.colSpan = 4; tr.appendChild(td); cuerpo.appendChild(tr); }
+  $("#f-p").textContent = `Resto de candidaturas y voto en blanco: ${num(Math.max(0, r.validos - listado))} votos.` +
+    (r.esc != null ? ` Recuento al ${dec(r.esc, 2)} % en ${esSec ? "esta sección" : "este municipio"}.` : "");
+  const b = $("#f-mun"); b.hidden = !(esSec && D.mun[mun]);
+  if (!b.hidden) { b.textContent = `Ver el resultado de todo ${nombre}`; b.onclick = () => ficha(mun); }
   avisarAltura();
 }
-function ir(id) {
-  const c = capas[id];
-  // En móvil la ficha tapa la mitad inferior del mapa: se encuadra el municipio en la parte que queda a la vista.
+function encuadrar(limites, maxZoom) {
+  // En móvil la ficha tapa la mitad inferior del mapa: se encuadra en la parte que queda a la vista.
   const movil = innerWidth <= 700, alto = $("#marco").clientHeight;
-  if (c) mapa.fitBounds(c.getBounds(), { maxZoom: 11, paddingTopLeft: [30, movil ? 80 : 30], paddingBottomRight: [movil ? 30 : 360, movil ? alto * .58 : 30] });
-  ficha(id);
+  mapa.fitBounds(limites, { maxZoom, paddingTopLeft: [30, movil ? 80 : 30], paddingBottomRight: [movil ? 30 : 360, movil ? alto * .58 : 30] });
+}
+function irMunicipio(id) { if (capas[id]) encuadrar(capas[id].getBounds(), 11); ficha(id); }
+
+/* ---------- Secciones: se cargan por provincia cuando el mapa está cerca ---------- */
+function cargarProv(p) {
+  if (SEC[p] !== undefined) return Promise.resolve(SEC[p]);
+  return SEC[p] = Promise.all([pedir(`datos/sec/${p}.json`), pedir(`datos/sec/g/${p}.json`)]).then(([d, g]) => {
+    const P = { p: d.p, s: d.s, capas: {} };
+    SEC[p] = P;
+    P.capa = L.geoJSON(aGeoJSON(g), { style: (ft) => estilo(filaSec(ft.properties.id)), onEachFeature: (ft, l) => { P.capas[ft.properties.id] = l; l.on("click", () => ficha(ft.properties.id)); } });
+    return P;
+  }).catch(() => (SEC[p] = null));          // sin ficheros de sección para esa provincia: se queda en municipios
+}
+async function nivel() {
+  const cerca = mapa.getZoom() >= Z_SEC, vista = mapa.getBounds(), mio = ++turno;
+  const provs = cerca ? Object.keys(cajas).filter((p) => cajas[p].intersects(vista))
+    .sort((a, b) => mapa.distance(cajas[a].getCenter(), vista.getCenter()) - mapa.distance(cajas[b].getCenter(), vista.getCenter())).slice(0, 4) : [];
+  if (cerca) { $("#nivel").hidden = false; $("#nivel").textContent = "Cargando secciones…"; }
+  const cargadas = (await Promise.all(provs.map(cargarProv))).filter(Boolean);
+  if (mio !== turno) return;
+  const haySec = cargadas.length > 0;
+  Object.values(SEC).forEach((P) => { if (P && P.capa) { const va = haySec && cargadas.includes(P); if (va !== mapa.hasLayer(P.capa)) va ? P.capa.addTo(mapa) : mapa.removeLayer(P.capa); if (va) P.capa.setStyle((ft) => estilo(filaSec(ft.properties.id))); } });
+  // Los municipios siguen debajo: cubren las provincias cercanas que no tengan secciones.
+  capaMun.setStyle((ft) => { const p = ft.properties.id.slice(0, 2), tapado = haySec && SEC[p] && SEC[p].capa && mapa.hasLayer(SEC[p].capa); return tapado ? { fillOpacity: 0, opacity: 0 } : { ...estilo(filaMun(ft.properties.id)), opacity: 1 }; });
+  if (elegida && capaDe(elegida)) capaDe(elegida).setStyle({ weight: 3, color: "#14181f" });
+  $("#nivel").hidden = !cerca; $("#nivel").textContent = haySec ? "Secciones censales" : "Municipios";
+  if (!cerca) $("#nivel").hidden = true;
+}
+const dentro = (pt, anillo) => { let d = false; for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i++) { const [xi, yi] = anillo[i], [xj, yj] = anillo[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) d = !d; } return d; };
+function capaEn(lat, lng, capaGrupo) {
+  let hallada = null; const pt = [lng, lat];
+  capaGrupo.eachLayer((l) => { if (hallada || !l.getBounds().contains([lat, lng])) return;
+    if (l.feature.geometry.coordinates.some((pol) => dentro(pt, pol[0]) && !pol.slice(1).some((h) => dentro(pt, h)))) hallada = l.feature.properties.id; });
+  return hallada;
+}
+async function irDireccion(c) {
+  let { lat, lng } = c;
+  if (!lat || !lng) {                     // una calle sin número: hay que pedir su posición
+    try { const r = await pedir(`${GEO}find?q=${encodeURIComponent(c.address)}&type=${c.type}&id=${encodeURIComponent(c.id)}`); lat = r.lat; lng = r.lng; } catch (e) { /* se resuelve abajo */ }
+  }
+  if (!lat || !lng) { if (D.mun[c.muniCode]) irMunicipio(c.muniCode); return; }
+  if (marca) mapa.removeLayer(marca);
+  marca = L.circleMarker([lat, lng], { radius: 7, weight: 3, color: "#fff", fillColor: "#14181f", fillOpacity: 1, interactive: false }).addTo(mapa);
+  const P = await cargarProv(String(c.provinceCode || c.muniCode || "").slice(0, 2));
+  mapa.setView([lat, lng], 16, { animate: false });
+  // En móvil la ficha ocupa la mitad inferior: el punto se sube a la parte del mapa que queda a la vista.
+  if (innerWidth <= 700) mapa.panBy([0, $("#marco").clientHeight * .24], { animate: false });
+  await nivel();
+  const id = (P && capaEn(lat, lng, P.capa)) || capaEn(lat, lng, capaMun);
+  if (id) ficha(id);
+  marca.bringToFront();
 }
 
+/* ---------- Buscador: municipios (al instante) y direcciones (CartoCiudad) ---------- */
+let espera = null, consulta = 0;
+function pintarSugerencias(muns, dirs) {
+  const ul = $("#sug"); ul.replaceChildren(); activo = -1;
+  muns.forEach((x) => { const li = el("li"); li.setAttribute("role", "option"); li.append(x.n + " ", el("span", null, lugar(x.id))); li.onclick = () => elegir(li); li._ir = () => { $("#q").value = x.n; irMunicipio(x.id); }; ul.appendChild(li); });
+  if (dirs.length) ul.appendChild(el("li", "rotulo", "Direcciones"));
+  dirs.forEach((c) => { const li = el("li"); li.setAttribute("role", "option"); const [via, ...resto] = c.address.split(", ");
+    li.append(via.toLowerCase().replace(/(^|[\s'\-])\p{L}/gu, (m) => m.toUpperCase()) + " ", el("span", null, resto.join(", ") + (c.province && c.province !== resto.join(", ") ? ` (${c.province})` : "")));
+    li.onclick = () => elegir(li); li._ir = () => { $("#q").value = c.address; irDireccion(c); }; ul.appendChild(li); });
+}
+function elegir(li) { $("#sug").replaceChildren(); $("#q").blur(); li._ir(); }
 function sugerir() {
-  const t = norm($("#q").value), ul = $("#sug"); ul.replaceChildren(); activo = -1;
-  if (t.length < 2) return;
+  const texto = $("#q").value, t = norm(texto), mia = ++consulta;
+  clearTimeout(espera);
+  if (t.length < 2) { $("#sug").replaceChildren(); return; }
   const empieza = [], contiene = [];
-  for (const x of indice) {
+  for (const x of indice) {               // el índice va de más a menos electores: salen antes los municipios grandes
     const p = x.k.indexOf(t);
     if (p === 0) empieza.push(x); else if (p > 0 && x.k[p - 1] === " ") contiene.push(x);
-    if (empieza.length >= 8) break;          // el índice va de más a menos electores: salen antes los municipios grandes
+    if (empieza.length >= 6) break;
   }
-  [...empieza, ...contiene].slice(0, 8).forEach((x) => {
-    const li = el("li"); li.setAttribute("role", "option"); li.dataset.id = x.id; li.append(x.n + " ", el("span", null, lugar(x.id)));
-    li.onclick = () => elegir(x); ul.appendChild(li);
-  });
+  const muns = [...empieza, ...contiene].slice(0, 6);
+  pintarSugerencias(muns, []);
+  if (!CALLES || t.length < 5) return;
+  espera = setTimeout(async () => {
+    try {
+      const r = await pedir(`${GEO}candidates?q=${encodeURIComponent(texto)}&limit=6&countrycodes=es&no_process=municipio,poblacion,provincia,comunidad%20autonoma,codpost,expendeduria,punto_recarga_electrica,ngbe`);
+      if (mia === consulta) pintarSugerencias(muns.slice(0, 3), r.filter((c) => ["portal", "callejero", "toponimo"].includes(c.type)).slice(0, 6));
+    } catch (e) { /* sin servicio de direcciones: quedan los municipios */ }
+  }, 380);
 }
-function elegir(x) { $("#q").value = x.n; $("#sug").replaceChildren(); $("#q").blur(); ir(x.id); }
 $("#q").addEventListener("input", sugerir);
 $("#q").addEventListener("keydown", (e) => {
-  const items = [...$("#sug").children];
+  const items = [...$("#sug").children].filter((li) => li._ir);
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
     e.preventDefault(); if (!items.length) return;
     activo = (activo + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
     items.forEach((li, i) => li.classList.toggle("activo", i === activo));
-  } else if (e.key === "Enter" && items.length) {
-    const li = items[Math.max(0, activo)]; elegir(indice.find((x) => x.id === li.dataset.id));
-  } else if (e.key === "Escape") $("#sug").replaceChildren();
+  } else if (e.key === "Enter" && items.length) elegir(items[Math.max(0, activo)]);
+  else if (e.key === "Escape") $("#sug").replaceChildren();
 });
 $("#cerrar").onclick = () => ficha(null);
 document.querySelectorAll("#atajos button").forEach((b) => { b.onclick = () => mapa.fitBounds(VISTAS[b.dataset.v]); });
@@ -169,28 +261,30 @@ async function inicio() {
     const [d, g] = await Promise.all([pedir("datos/mapa_29n.json"), pedir("datos/mapa_geo.json")]);
     D = d;
     indice = Object.entries(D.mun).map(([id, m]) => ({ id, n: m[0], k: norm(m[0]), c: m[1] })).sort((a, b) => b.c - a.c);
-    mapa = L.map("mapa", { preferCanvas: true, zoomSnap: .25, minZoom: 5, maxZoom: 14, maxBounds: [[26, -20], [45, 6]], attributionControl: false, zoomControl: false });
+    mapa = L.map("mapa", { preferCanvas: true, zoomSnap: .25, minZoom: 5, maxZoom: 18, maxBounds: [[26, -20], [45, 6]], attributionControl: false, zoomControl: false });
     L.control.zoom({ position: "bottomright" }).addTo(mapa);
     mapa.fitBounds(VISTAS.pen);
     // El mapa de fondo (calles y carreteras del IGN) solo se pide al acercarse: la primera carga no depende de él.
     if (BASE) {
-      const fondo = L.tileLayer("https://www.ign.es/wmts/ign-base?layer=IGNBaseTodo&style=default&tilematrixset=GoogleMapsCompatible&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image/jpeg&TileMatrix={z}&TileCol={x}&TileRow={y}", { minZoom: 9, maxZoom: 14 });
+      const fondo = L.tileLayer("https://www.ign.es/wmts/ign-base?layer=IGNBaseTodo&style=default&tilematrixset=GoogleMapsCompatible&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image/jpeg&TileMatrix={z}&TileCol={x}&TileRow={y}", { minZoom: 9, maxZoom: 18 });
       const poner = () => { const cerca = mapa.getZoom() >= 9; if (cerca !== mapa.hasLayer(fondo)) cerca ? fondo.addTo(mapa) : mapa.removeLayer(fondo); };
       mapa.on("zoomend", poner); poner();
     }
-    capa = L.geoJSON(aGeoJSON(g), { style: estilo, onEachFeature: (ft, l) => {
-      capas[ft.properties.id] = l;
-      l.on("click", () => ficha(ft.properties.id));
-      const m = D.mun[ft.properties.id];
+    capaMun = L.geoJSON(aGeoJSON(g), { style: (ft) => estilo(filaMun(ft.properties.id)), onEachFeature: (ft, l) => {
+      const id = ft.properties.id, p = id.slice(0, 2);
+      capas[id] = l; cajas[p] = cajas[p] ? cajas[p].extend(l.getBounds()) : L.latLngBounds(l.getBounds().getSouthWest(), l.getBounds().getNorthEast());
+      l.on("click", () => ficha(id));
+      const m = D.mun[id];
       if (m && matchMedia("(hover: hover)").matches) l.bindTooltip(() => { const top = m[4][0]; return `${m[0]}: ${top ? D.partidos[top[0]][0] + " " + dec(100 * top[1] / m[3], 1) + " %" : "sin datos"}`; }, { sticky: true });
     } }).addTo(mapa);
+    mapa.on("moveend", nivel);
     // Leyenda: las candidaturas que ganan en más municipios.
     const gana = {};
     Object.values(D.mun).forEach((m) => { if (m[4][0]) { const i = m[4][0][0]; gana[i] = (gana[i] || 0) + 1; } });
     Object.entries(gana).sort((a, b) => b[1] - a[1]).slice(0, 9).forEach(([i]) => { const s = el("span"); s.append(punto(D.partidos[i][1]), D.partidos[i][0]); $("#leyenda").appendChild(s); });
-    $("#sub").textContent = `${D.fecha} · recuento al ${dec(D.escrutado, 2)} % · color más intenso, más ventaja`;
+    $("#sub").textContent = `${D.fecha} · recuento al ${dec(D.escrutado, 2)} % · por municipio y, al acercarse, por sección censal`;
     $("#cargando").hidden = true;
-    const m0 = Q.get("m"); if (m0 && D.mun[m0]) ir(m0);
+    const m0 = Q.get("m"); if (m0 && D.mun[m0]) irMunicipio(m0);
   } catch (e) { $("#cargando").textContent = "No se ha podido cargar el mapa. Vuelve a intentarlo en unos minutos."; }
   avisarAltura();
 }

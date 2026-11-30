@@ -77,7 +77,8 @@ def descargar_secciones(anio: int, destino: Path, pagina: int = 100, hilos: int 
 
     Se descarga provincia a provincia (filtro CUSEC LIKE 'NN%'): el servidor tarda 40 s por página con
     desplazamientos grandes y 7 s con desplazamientos pequeños. Idempotente."""
-    capa = f"WMS_INE_SECCIONES_G01:Secciones_{anio}"
+    # 2026 no tiene capa «Secciones_2026»: es la capa vigente, con secciones y distritos (mismos campos CUSEC y CSEC).
+    capa = "WMS_INE_SECCIONES_G01:SU.VectorStatisticalUnit" if anio >= 2026 else f"WMS_INE_SECCIONES_G01:Secciones_{anio}"
     base = f"https://www.ine.es/geoserver/ogc/features/v1/collections/{capa}/items"
     destino.mkdir(parents=True, exist_ok=True)
 
