@@ -1,12 +1,12 @@
 tipo;id;nombre;escanos;votos;porcentaje;escanos_2023
-general;actualizado;01:27;;;;
+general;actualizado;01:30;;;;
 general;escrutado_pct;;;;99.97;
 general;participacion_pct;;;;79.52;
 avance;14:00;;;;45.73;40.48
 avance;18:00;;;;68.15;53.12
 partido;PP;PP;134;9320119;32.95;138
 partido;PSOE;PSOE;116;8167041;28.87;121
-partido;VOX;Vox;52;4554096;16.1;33
+partido;VOX;Vox;52;4554058;16.1;33
 partido;ERC;ERC;11;849520;3.0;7
 partido;FA;Frente Amplio;10;1434505;5.07;
 partido;EH_BILDU;EH Bildu;7;514281;1.82;6
