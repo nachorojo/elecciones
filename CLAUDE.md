@@ -1,9 +1,9 @@
 ---
-estado: "EN MARCHA — web interna con el 29N en directo (recuento de Interior, gráficos para OBS con lienzo transparente (módulos oscuros o claros) y verde de Onda Cero, piezas para redes con mapa y pactómetro, proyección). Superadas las dos pruebas de Interior (18-N y 25-N); elecciones el domingo 29-N."
-revisado: "2026-11-28"
-proximo: "Domingo 29N en el PC del trabajo: git pull y seguir DOMINGO_29N.md (captura desde las 13:45; al acabar, --mesas y curiosidades_29n --publicar). Pegar los embeds en ondacero.es con los códigos de embeds.html."
+estado: "29N HECHO — la noche electoral salió entera: captura de Interior desde las 17:44, participación, recuento desde las 21:05 y proyección publicados en la web interna, gráficos de OBS, redes y embeds. La captura sigue en el PC del trabajo con --cada 30 (98,99 % a las 23:55: PP 134, PSOE 116, Vox 52). Añadidos durante la jornada, en la rama claude/affectionate-mccarthy-7nz7lv: sondeos para OBS (directo/sondeo.html), embed «Suma tu mayoría», pieza «¿Quién suma 176?» (antes pactómetro, marca de laSexta), CSV por municipio (pipeline.municipios_csv) y exportador del 29N municipal para la web (pipeline.export_municipios_29n, sin lanzar)."
+revisado: "2026-11-29"
+proximo: "Lunes 30-N en el PC del trabajo: Ctrl+C en la captura y, en ese orden, python -m pipeline.captura_29n --mesas; git pull --no-edit origin claude/affectionate-mccarthy-7nz7lv; python -m pipeline.municipios_csv; python -m pipeline.export_municipios_29n (y git add web/data/mun web/data/partidos.json web/data/indice.json, commit, push); python -m pipeline.curiosidades_29n --publicar."
 corre_en: "Netlify (proyecto `elecciones2030`) desde GitHub nachorojo/elecciones. Datos fuera del repo, en `Elecciones 2026/datos/` (OneDrive)."
-bloqueos: "Netlify: créditos (Pro, 5.000; auto recharge desactivado). Jurídico (LOREG 69.7) si la web se hace pública; guía de marca de Onda Cero."
+bloqueos: "Netlify: créditos (quedaban unos 2.000 al cierre del 29-N; auto recharge desactivado). El 29N municipal de la web es recuento provisional hasta que Interior publique los ficheros definitivos. Secciones de 2026 y buscador por calle (callejero del INE): sin hacer. Jurídico (LOREG 69.7) si la web se hace pública."
 ---
 
 > **Cierre de sesión (regla del gestor de proyectos).** Al terminar una sesión con avance real, actualiza SOLO la cabecera de este documento (`estado`, `revisado` con la fecha de hoy, `proximo` con un único paso concreto y `bloqueos`). El gestor de proyectos la lee desde la copia de OneDrive ("Proyectos Claude.xlsx"). Sin claves ni contraseñas en la cabecera. Si trabajas en la nube desde GitHub, Nacho tiene que hacer `git pull` en la carpeta local para que se vea.
