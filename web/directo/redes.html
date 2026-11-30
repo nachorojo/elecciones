@@ -16,7 +16,7 @@
     formato=reel       1080 × 1920 (9:16): Reels, TikTok y vídeo vertical. Texto entre y = 270 y 1250, y sin
                        acercarse a la columna de iconos de la derecha (150 px).
     formato=post       1080 × 1350 (4:5): publicación en el muro de Instagram, Facebook y X. Sin zonas tapadas.
-    tema=resultado | mapa | pactometro | participacion | provincia&provincia=28
+    tema=resultado | mapa | pactometro | participacion | provincia&provincia=28 | municipio&municipio=28079
                        (resultado, mapa y pactómetro pasan solos a participación si aún no hay recuento)
     Pactómetro: izq= y der= cambian los bloques (identificadores separados por comas: PSOE,FA,PODEMOS,ERC…). Por defecto,
                        der=PP,VOX e izq=PSOE,FA,PODEMOS,ADELANTE,COMPROMIS,NC,ERC,EH_BILDU,BNG,GBAI; lo demás queda «en medio».
@@ -39,9 +39,9 @@
   .mandos > * { min-width: 0; }
   .mandos [hidden] { display: none; }
   .mandos label { display: grid; gap: 5px; color: rgba(255,255,255,.75); grid-template-columns: minmax(0, 1fr); }
-  .mandos select, .mandos button { width: 100%; max-width: 100%; min-width: 0; }
+  .mandos select, .mandos button, .mandos input[list] { width: 100%; max-width: 100%; min-width: 0; }
   .mandos label.marca { display: flex; }
-  .mandos select, .mandos button { font: inherit; padding: 9px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: #131b2c; color: #fff; }
+  .mandos select, .mandos button, .mandos input[list] { font: inherit; padding: 9px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: #131b2c; color: #fff; }
   .mandos button { background: #01743e; color: #fff; font-weight: 800; border: 0; cursor: pointer; }
   .mandos .marca { display: flex; gap: 8px; align-items: center; }
   .mandos p { margin: 0; font-size: 13px; line-height: 1.45; color: rgba(255,255,255,.6); }
@@ -71,8 +71,11 @@
         <option value="pactometro">¿Quién suma 176?</option>
         <option value="participacion">Participación</option>
         <option value="provincia">Una provincia</option>
+        <option value="municipio">Un municipio</option>
       </select></label>
     <label id="l-prov" hidden>Provincia <select id="prov"></select></label>
+    <label id="l-mun" hidden>Municipio (escribe y elige de la lista)
+      <input id="mun" list="muns" placeholder="Alcalá de Henares…" autocomplete="off"><datalist id="muns"></datalist></label>
     <label>Datos
       <select id="datos">
         <option value="">Recuento real</option>
@@ -125,8 +128,8 @@ const num = (x) => Math.round(x).toLocaleString("es-ES", { useGrouping: "always"
 const dec = (x, d = 1) => Number(x).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d });
 const conEscano = (a) => [...a.partidos].sort((x, y) => y.e - x.e || y.v - x.v);
 const lienzo = $("#lienzo"), c = lienzo.getContext("2d");
-let D = null, firma = "";
-const E = { formato: Q.get("formato") || "post", tema: Q.get("tema") || "resultado", prov: Q.get("provincia") || "28",
+let D = null, firma = "", MUN = null, munCarga = null;
+const E = { formato: Q.get("formato") || "post", tema: Q.get("tema") || "resultado", prov: Q.get("provincia") || "28", mun: Q.get("municipio") || "28079",
             datos: Q.get("datos") || "", guias: Q.has("guias") };
 if (!FORMATOS[E.formato]) E.formato = "post";
 const lista = (k, def) => (Q.get(k) || def).split(",").map((x) => x.trim().toUpperCase()).filter(Boolean);
@@ -298,6 +301,44 @@ function provincia(F) {
   filas(F, a, y, yFin, E2023_PROV[E.prov] || {});
 }
 
+// Un municipio: datos fijos del recuento provisional (los mismos del mapa incrustable, embed/datos/mapa_29n.json).
+const etiquetaMun = (id) => `${MUN.mun[id][0]} (${MUN.provincias[id.slice(0, 2)] || id.slice(0, 2)})`;
+function cargarMunicipios() {
+  return munCarga || (munCarga = fetch("../embed/datos/mapa_29n.json").then((r) => r.json()).then((d) => {
+    MUN = d; MUN.porNombre = {};
+    const dl = $("#muns"), orden = Object.keys(d.mun).sort((a, b) => d.mun[b][1] - d.mun[a][1]);
+    orden.forEach((id) => { const t = etiquetaMun(id); MUN.porNombre[t] = id; dl.appendChild(new Option(t)); });
+    if (!d.mun[E.mun]) E.mun = "28079";
+    sincronizar(); pintar(E.guias);
+  }).catch(() => { munCarga = null; }));
+}
+function municipio(F) {
+  const [x0, , x1] = F.z, w = x1 - x0;
+  if (!MUN) { cabecera(F, "Cargando municipios…", "", ""); cargarMunicipios(); return; }
+  const [nombre, censo, votantes, validos, lista, antes, esc] = MUN.mun[E.mun];
+  let y = cabecera(F, nombre, censo ? dec(100 * votantes / censo, 1) + " %" : "", "participación");
+  const yPie = pie(F);
+  txt(`${MUN.provincias[E.mun.slice(0, 2)] || ""} · ${num(censo)} electores`, x0, y + 6, 32, 700, ACENTO);
+  y += 40;
+  if (!lista.length) { txt("Todavía no hay votos contados.", x0, y + 60, 34, 600, TENUE); return; }
+  const yFin = yPie - 84, alto = Math.min(118, (yFin - y) / lista.length), h = alto - 12, k = Math.min(1, h / 84), max = lista[0][1];
+  let listado = 0;
+  lista.forEach(([i, v], n) => {
+    const [nom2, fam] = MUN.partidos[i], yy = y + n * alto, base = yy + h / 2, pct = validos ? 100 * v / validos : 0, q = ["PP", "PSOE", "VOX"].indexOf(fam);
+    caja(x0, yy, w, h, 14, PANEL);
+    caja(x0, yy, Math.max(14, w * v / max * .999), h, 14, col(fam) + "55");
+    caja(x0, yy, 14, h, 7, col(fam));
+    txt(NOMBRE[fam] || nom2, x0 + 34, base - 2 * k, 38 * k, 800, TEXTO, "left", w - 400);
+    txt(num(v) + " votos", x0 + 34, base + 30 * k, 24 * k, 600, TENUE);
+    const d = q >= 0 && antes[q] != null ? pct - antes[q] : null;
+    txt(dec(pct, 1) + " %", x1 - (d == null ? 24 : 150), base + 20 * k, 56 * k, 800, TEXTO, "right");
+    if (d != null) txt((d > 0.05 ? "▲ " : d < -0.05 ? "▼ " : "= ") + dec(Math.abs(d), 1), x1 - 20, base + 12 * k, 26 * k, 800, d > 0.05 ? SUBE : d < -0.05 ? BAJA : TENUE, "right");
+    listado += v;
+  });
+  txt(`Resto de candidaturas y voto en blanco: ${num(Math.max(0, validos - listado))} votos` + (esc != null ? ` · recuento al ${dec(esc, 2)} %` : ""), x0, yPie - 62, 22, 600, TENUE);
+  txt("▲▼ Diferencia en puntos con julio de 2023", x0, yPie - 32, 22, 600, TENUE);
+}
+
 // Mapa: cada provincia, del color de la candidatura más votada; debajo, faldón con los principales partidos.
 function mapa(F) {
   const a = D.nacional, [x0, , x1] = F.z, w = x1 - x0, M = window.MAPA_PROV;
@@ -439,15 +480,17 @@ function pintar(conGuias) {
   if (lienzo.width !== F.w || lienzo.height !== F.h) { lienzo.width = F.w; lienzo.height = F.h; }
   fondo(F);
   const hay = D.nacional.escrutado > 0;
-  const PIEZAS = { resultado, mapa, pactometro, provincia, participacion };
-  (E.tema === "participacion" || (!hay && E.tema !== "provincia") ? participacion : PIEZAS[E.tema] || resultado)(F);
+  const PIEZAS = { resultado, mapa, pactometro, provincia, participacion, municipio };
+  (E.tema === "participacion" || (!hay && !["provincia", "municipio"].includes(E.tema)) ? participacion : PIEZAS[E.tema] || resultado)(F);
   if (conGuias) { c.fillStyle = "rgba(255,40,40,.32)"; F.tapa.forEach(([x, y, w, h]) => c.fillRect(x, y, w, h)); }
 }
 function sincronizar() {
   $("#formato").value = E.formato; $("#tema").value = E.tema; $("#prov").value = E.prov; $("#datos").value = E.datos; $("#guias").checked = E.guias;
-  $("#l-prov").hidden = E.tema !== "provincia";
+  $("#l-prov").hidden = E.tema !== "provincia"; $("#l-mun").hidden = E.tema !== "municipio";
+  if (E.tema === "municipio") { if (!MUN) cargarMunicipios(); else if (document.activeElement !== $("#mun")) $("#mun").value = etiquetaMun(E.mun); }
   const F = FORMATOS[E.formato], q = new URLSearchParams({ formato: E.formato, tema: E.tema });
   if (E.tema === "provincia") q.set("provincia", E.prov);
+  if (E.tema === "municipio") q.set("municipio", E.mun);
   if (E.datos) q.set("datos", E.datos);
   $("#medidas").textContent = `${F.w} × ${F.h}`;
   $("#url").textContent = location.origin + location.pathname + "?" + q + "&limpio";
@@ -470,13 +513,26 @@ async function cargar(forzar) {
 }
 [["formato", "formato"], ["tema", "tema"], ["prov", "prov"], ["datos", "datos"]].forEach(([id, k]) =>
   $("#" + id).addEventListener("change", (ev) => { E[k] = ev.target.value; sincronizar(); k === "datos" ? cargar(true) : pintar(E.guias); }));
+// Municipio: vale en cuanto lo escrito coincide con una opción de la lista (o al salir del campo, con la primera que empiece igual).
+const quita = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+function elegirMunicipio(aproximado) {
+  if (!MUN) return;
+  const t = $("#mun").value;
+  let id = MUN.porNombre[t];
+  if (!id && aproximado && quita(t).length > 1) { const k = quita(t), hallado = Object.keys(MUN.porNombre).find((n) => quita(n).startsWith(k)); id = hallado && MUN.porNombre[hallado]; }
+  if (id && id !== E.mun) { E.mun = id; sincronizar(); pintar(E.guias); }
+  if (aproximado) $("#mun").value = etiquetaMun(E.mun);
+}
+$("#mun").addEventListener("input", () => elegirMunicipio(false));
+$("#mun").addEventListener("change", () => elegirMunicipio(true));
+$("#mun").addEventListener("focus", (ev) => ev.target.select());
 $("#guias").addEventListener("change", (ev) => { E.guias = ev.target.checked; sincronizar(); pintar(E.guias); });
 $("#descargar").addEventListener("click", () => {
   pintar(false);                                   // el PNG nunca lleva las guías
   lienzo.toBlob((b) => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(b);
-    a.download = `29n_${E.tema}${E.tema === "provincia" ? "_" + E.prov : ""}_${E.formato}_${(D.hora || "").replace(":", "")}.png`;
+    a.download = `29n_${E.tema}${E.tema === "provincia" ? "_" + E.prov : E.tema === "municipio" ? "_" + E.mun : ""}_${E.formato}_${(D.hora || "").replace(":", "")}.png`;
     a.click(); URL.revokeObjectURL(a.href); pintar(E.guias);
   }, "image/png");
 });
