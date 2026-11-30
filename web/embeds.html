@@ -90,6 +90,18 @@ const MODULOS = [
       ["h3", "Cómo leerlo"],
       ["p", "Las sumas son aritmética: no reflejan pactos anunciados ni previstos. Mientras el recuento esté abierto los escaños cambian con cada actualización, y el resultado de la noche no incluye el voto de los residentes en el extranjero, que se cuenta días después y puede mover algún escaño."],
     ] },
+  { id: "mapa", nombre: "OC29N_mapa_municipios", titulo: "Mapa de resultados por municipio",
+    texto: "Mapa de España con el partido más votado en cada municipio y buscador por nombre. Al pulsar o buscar un municipio sale su ficha: participación, votos, % y diferencia con 2023. Al acercarse aparece el mapa de carreteras y calles del IGN. Datos fijos del recuento provisional (no se refresca). ?m=28079 abre directamente un municipio; ?base=0 quita el mapa de fondo.",
+    prueba: "?m=28079", alto: 720, altoMovil: 700,
+    titulares: ["Mapa: ¿qué partido ha ganado en tu municipio? Consulta el resultado del 29N pueblo a pueblo"],
+    entradilla: "Busca tu municipio y consulta quién ha ganado las elecciones generales, con cuántos votos y cómo ha cambiado respecto a 2023.",
+    cuerpo: [
+      ["p", "El mapa muestra el partido más votado en cada uno de los más de 8.100 municipios de España en las elecciones generales del 29 de noviembre. Cuanto más intenso es el color, mayor es la ventaja del ganador."],
+      ["modulo"],
+      ["h3", "Cómo usarlo"],
+      ["p", "Escribe el nombre de tu municipio en el buscador o pulsa sobre el mapa. La ficha recoge la participación, los votos y el porcentaje de cada candidatura y, para PP, PSOE y Vox, la diferencia en puntos con las generales de julio de 2023."],
+      ["p", "Los datos son los del recuento provisional del Ministerio del Interior y no incluyen el voto de los residentes en el extranjero, que se cuenta días después."],
+    ] },
 ];
 const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x !== undefined) n.textContent = x; return n; };
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mapa de resultados por municipio · 29N</title>
+<link rel="stylesheet" href="comun.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  body { padding: 0; }
+  [hidden] { display: none !important; }
+  #marco { position: relative; height: 640px; background: #eef1f4; border-radius: 12px; overflow: hidden; }
+  #mapa { position: absolute; inset: 0; background: #eef1f4; }
+  .leaflet-container { font: inherit; }
+  .tarjeta { position: absolute; z-index: 800; background: #fff; border-radius: 10px; box-shadow: 0 2px 12px rgba(20, 24, 31, .18); }
+  #buscador { top: 12px; left: 12px; width: 300px; max-width: calc(100% - 24px); padding: 12px; }
+  #buscador h1 { font-size: 16px; font-weight: 800; margin: 10px 0 2px; }
+  #buscador .sub { font-size: 12.5px; color: var(--tenue); margin: 0 0 8px; }
+  #q { width: 100%; font: inherit; font-size: 16px; padding: 9px 12px; border: 1.5px solid var(--raya); border-radius: 8px; color: var(--texto); background: #fff; }
+  #q:focus { outline: none; border-color: var(--verde); }
+  #sug { list-style: none; margin: 6px 0 0; padding: 0; max-height: 264px; overflow: auto; }
+  #sug li { padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 15px; font-weight: 600; }
+  #sug li span { font-weight: 400; color: var(--tenue); font-size: 13px; }
+  #sug li.activo, #sug li:hover { background: var(--panel); }
+  #leyenda { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 12.5px; font-weight: 600; }
+  #leyenda span { white-space: nowrap; }
+  #atajos { left: 12px; bottom: 28px; display: flex; overflow: hidden; }
+  #atajos button { border: 0; background: #fff; font: inherit; font-size: 13px; font-weight: 700; padding: 8px 12px; cursor: pointer; color: var(--texto); }
+  #atajos button + button { border-left: 1px solid var(--raya); }
+  #atajos button:hover { background: var(--panel); }
+  #ficha { top: 12px; right: 12px; width: 330px; max-width: calc(100% - 24px); max-height: calc(100% - 52px); overflow: auto; }
+  #ficha header { background: var(--verde); color: #fff; padding: 12px 40px 12px 14px; border-radius: 10px 10px 0 0; position: relative; }
+  #ficha header b { display: block; font-size: 18px; font-weight: 800; line-height: 1.2; }
+  #ficha header span { font-size: 13px; opacity: .92; }
+  #cerrar { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
+  #cerrar:hover { background: rgba(255, 255, 255, .18); }
+  #ficha .cuerpo { padding: 10px 14px 12px; }
+  #pila { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--panel); margin-bottom: 8px; }
+  #ficha table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+  #ficha th { text-align: right; font-weight: 600; font-size: 12px; color: var(--tenue); padding: 2px 0 4px 10px; }
+  #ficha th:first-child { text-align: left; }
+  #ficha td { padding: 6px 0 6px 10px; border-top: 1px solid var(--raya); text-align: right; white-space: nowrap; }
+  #ficha td:first-child { text-align: left; font-weight: 600; white-space: normal; padding-left: 0; }
+  #ficha td.p { font-weight: 800; }
+  #ficha td.d { width: 54px; font-size: 13px; color: var(--tenue); }
+  #ficha td.d.sube { color: var(--sube); } #ficha td.d.baja { color: var(--baja); }
+  #ficha .pie { font-size: 12px; color: var(--tenue); margin: 8px 0 0; }
+  #cargando { position: absolute; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--tenue); background: #eef1f4; }
+  .fuente { margin: 8px 2px 0; padding-top: 8px; }
+  @media (max-width: 700px) {
+    #marco { height: 560px; border-radius: 0; }
+    #buscador { width: auto; right: 12px; padding: 10px; }
+    #buscador h1, #buscador .sub, #leyenda { display: none; }
+    #ficha { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-width: none; max-height: 58%; border-radius: 12px 12px 0 0; }
+    #ficha header { border-radius: 12px 12px 0 0; }
+    #atajos { bottom: 26px; } #marco.con-ficha #atajos { display: none; }
+  }
+</style>
+</head>
+<body data-modulo="mapa">
+<div id="marco">
+  <div id="mapa" role="application" aria-label="Mapa de España con el partido más votado en cada municipio"></div>
+  <div id="buscador" class="tarjeta">
+    <input id="q" type="search" placeholder="Busca tu municipio" autocomplete="off" aria-label="Buscar municipio" aria-controls="sug">
+    <ul id="sug" role="listbox"></ul>
+    <h1>Partido más votado en cada municipio</h1>
+    <p class="sub" id="sub"></p>
+    <div id="leyenda"></div>
+  </div>
+  <div id="atajos" class="tarjeta"><button type="button" data-v="pen">Península</button><button type="button" data-v="can">Canarias</button></div>
+  <div id="ficha" class="tarjeta" hidden>
+    <header><b id="f-n"></b><span id="f-s"></span><button id="cerrar" type="button" aria-label="Cerrar">×</button></header>
+    <div class="cuerpo"><div id="pila"></div><table><thead><tr><th>Candidatura</th><th>Votos</th><th>% voto</th><th>± 2023</th></tr></thead><tbody id="f-t"></tbody></table><p class="pie" id="f-p"></p></div>
+  </div>
+  <div id="cargando">Cargando el mapa…</div>
+</div>
+<p class="fuente">Fuente: Ministerio del Interior, recuento provisional de las elecciones generales del 29 de noviembre de 2026; no incluye el voto de los
+  residentes en el extranjero. Porcentajes sobre votos válidos. «± 2023»: diferencia en puntos con las generales de julio de 2023, solo donde la
+  candidatura es comparable (PP con PP y UPN). Límites municipales: INE. Mapa de fondo: © Instituto Geográfico Nacional.</p>
+<script src="comun.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const GRIS = "#8D98A6", BASE = Q.get("base") !== "0";
+const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+const colorDe = (i) => COLOR[D.partidos[i][1]] || GRIS;
+const VISTAS = { pen: [[35.9, -9.5], [43.9, 4.4]], can: [[27.5, -18.3], [29.5, -13.3]] };
+let D, mapa, capa, indice = [], capas = {}, elegido = null, activo = -1;
+
+// Geometría: anillos como lista plana de enteros (primer punto absoluto y el resto, diferencias), en grados × q.
+function aGeoJSON(g) {
+  const anillo = (a) => { const out = []; let x = 0, y = 0; for (let i = 0; i < a.length; i += 2) { x += a[i]; y += a[i + 1]; out.push([x / g.q, y / g.q]); } out.push(out[0]); return out; };
+  return { type: "FeatureCollection", features: g.f.map(([id, pols]) => ({ type: "Feature", properties: { id },
+    geometry: { type: "MultiPolygon", coordinates: pols.map((p) => p.map(anillo)) } })) };
+}
+function estilo(ft) {
+  const m = D.mun[ft.properties.id], top = m && m[4][0];
+  if (!top || !m[3]) return { fillColor: "#c9cfd8", fillOpacity: .35, weight: .3, color: "#fff" };
+  const t = Math.min(1, Math.max(0, (100 * top[1] / m[3] - 25) / 35));
+  return { fillColor: colorDe(top[0]), fillOpacity: .38 + .5 * t, weight: .3, color: "#fff" };
+}
+const lugar = (id) => D.provincias[id.slice(0, 2)] || "";
+
+function ficha(id) {
+  const m = D.mun[id], marco = $("#marco");
+  if (elegido && capas[elegido]) capa.resetStyle(capas[elegido]);
+  elegido = m ? id : null;
+  $("#ficha").hidden = !m; marco.classList.toggle("con-ficha", !!m);
+  if (!m) return;
+  if (capas[id]) { capas[id].setStyle({ weight: 2.5, color: "#14181f" }); capas[id].bringToFront(); }
+  const [nombre, censo, votantes, validos, filas, antes, esc] = m;
+  $("#f-n").textContent = nombre;
+  $("#f-s").textContent = `${lugar(id)} · participación ${dec(100 * votantes / censo, 1)} % · ${num(censo)} electores`;
+  const pila = $("#pila"), cuerpo = $("#f-t"); pila.replaceChildren(); cuerpo.replaceChildren();
+  let listado = 0;
+  filas.forEach(([i, v]) => {
+    const [nom, fam] = D.partidos[i], pct = 100 * v / validos, k = ["PP", "PSOE", "VOX"].indexOf(fam);
+    const s = el("span"); s.style.width = pct + "%"; s.style.background = colorDe(i); pila.appendChild(s);
+    const tr = el("tr"), td = el("td"); td.append(punto(fam), nom);
+    const d = k >= 0 && antes[k] != null ? pct - antes[k] : null;
+    tr.append(td, el("td", null, num(v)), el("td", "p", dec(pct, 1)),
+      el("td", "d" + (d == null ? "" : d > 0.05 ? " sube" : d < -0.05 ? " baja" : ""), d == null ? "—" : (d > 0 ? "+" : d < 0 ? "−" : "") + dec(Math.abs(d), 1)));
+    cuerpo.appendChild(tr); listado += v;
+  });
+  $("#f-p").textContent = `Resto de candidaturas y voto en blanco: ${num(validos - listado)} votos.` +
+    (esc != null ? ` Recuento al ${dec(esc, 2)} % en este municipio.` : "");
+  avisarAltura();
+}
+function ir(id) {
+  const c = capas[id];
+  // En móvil la ficha tapa la mitad inferior del mapa: se encuadra el municipio en la parte que queda a la vista.
+  const movil = innerWidth <= 700, alto = $("#marco").clientHeight;
+  if (c) mapa.fitBounds(c.getBounds(), { maxZoom: 11, paddingTopLeft: [30, movil ? 80 : 30], paddingBottomRight: [movil ? 30 : 360, movil ? alto * .58 : 30] });
+  ficha(id);
+}
+
+function sugerir() {
+  const t = norm($("#q").value), ul = $("#sug"); ul.replaceChildren(); activo = -1;
+  if (t.length < 2) return;
+  const empieza = [], contiene = [];
+  for (const x of indice) {
+    const p = x.k.indexOf(t);
+    if (p === 0) empieza.push(x); else if (p > 0 && x.k[p - 1] === " ") contiene.push(x);
+    if (empieza.length >= 8) break;          // el índice va de más a menos electores: salen antes los municipios grandes
+  }
+  [...empieza, ...contiene].slice(0, 8).forEach((x) => {
+    const li = el("li"); li.setAttribute("role", "option"); li.dataset.id = x.id; li.append(x.n + " ", el("span", null, lugar(x.id)));
+    li.onclick = () => elegir(x); ul.appendChild(li);
+  });
+}
+function elegir(x) { $("#q").value = x.n; $("#sug").replaceChildren(); $("#q").blur(); ir(x.id); }
+$("#q").addEventListener("input", sugerir);
+$("#q").addEventListener("keydown", (e) => {
+  const items = [...$("#sug").children];
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault(); if (!items.length) return;
+    activo = (activo + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    items.forEach((li, i) => li.classList.toggle("activo", i === activo));
+  } else if (e.key === "Enter" && items.length) {
+    const li = items[Math.max(0, activo)]; elegir(indice.find((x) => x.id === li.dataset.id));
+  } else if (e.key === "Escape") $("#sug").replaceChildren();
+});
+$("#cerrar").onclick = () => ficha(null);
+document.querySelectorAll("#atajos button").forEach((b) => { b.onclick = () => mapa.fitBounds(VISTAS[b.dataset.v]); });
+
+async function inicio() {
+  try {
+    const [d, g] = await Promise.all([pedir("datos/mapa_29n.json"), pedir("datos/mapa_geo.json")]);
+    D = d;
+    indice = Object.entries(D.mun).map(([id, m]) => ({ id, n: m[0], k: norm(m[0]), c: m[1] })).sort((a, b) => b.c - a.c);
+    mapa = L.map("mapa", { preferCanvas: true, zoomSnap: .25, minZoom: 5, maxZoom: 14, maxBounds: [[26, -20], [45, 6]], attributionControl: false, zoomControl: false });
+    L.control.zoom({ position: "bottomright" }).addTo(mapa);
+    mapa.fitBounds(VISTAS.pen);
+    // El mapa de fondo (calles y carreteras del IGN) solo se pide al acercarse: la primera carga no depende de él.
+    if (BASE) {
+      const fondo = L.tileLayer("https://www.ign.es/wmts/ign-base?layer=IGNBaseTodo&style=default&tilematrixset=GoogleMapsCompatible&Service=WMTS&Request=GetTile&Version=1.0.0&Format=image/jpeg&TileMatrix={z}&TileCol={x}&TileRow={y}", { minZoom: 9, maxZoom: 14 });
+      const poner = () => { const cerca = mapa.getZoom() >= 9; if (cerca !== mapa.hasLayer(fondo)) cerca ? fondo.addTo(mapa) : mapa.removeLayer(fondo); };
+      mapa.on("zoomend", poner); poner();
+    }
+    capa = L.geoJSON(aGeoJSON(g), { style: estilo, onEachFeature: (ft, l) => {
+      capas[ft.properties.id] = l;
+      l.on("click", () => ficha(ft.properties.id));
+      const m = D.mun[ft.properties.id];
+      if (m && matchMedia("(hover: hover)").matches) l.bindTooltip(() => { const top = m[4][0]; return `${m[0]}: ${top ? D.partidos[top[0]][0] + " " + dec(100 * top[1] / m[3], 1) + " %" : "sin datos"}`; }, { sticky: true });
+    } }).addTo(mapa);
+    // Leyenda: las candidaturas que ganan en más municipios.
+    const gana = {};
+    Object.values(D.mun).forEach((m) => { if (m[4][0]) { const i = m[4][0][0]; gana[i] = (gana[i] || 0) + 1; } });
+    Object.entries(gana).sort((a, b) => b[1] - a[1]).slice(0, 9).forEach(([i]) => { const s = el("span"); s.append(punto(D.partidos[i][1]), D.partidos[i][0]); $("#leyenda").appendChild(s); });
+    $("#sub").textContent = `${D.fecha} · recuento al ${dec(D.escrutado, 2)} % · color más intenso, más ventaja`;
+    $("#cargando").hidden = true;
+    const m0 = Q.get("m"); if (m0 && D.mun[m0]) ir(m0);
+  } catch (e) { $("#cargando").textContent = "No se ha podido cargar el mapa. Vuelve a intentarlo en unos minutos."; }
+  avisarAltura();
+}
+inicio();
+</script>
+</body>
+</html>
