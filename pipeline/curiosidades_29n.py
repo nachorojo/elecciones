@@ -273,6 +273,10 @@ def generar(registros: list[dict], vivo: dict | None = None, parcial: bool = Fal
     def dif(m, k):
         if not m["h23"] or not m["validos23"] or k not in m["v23"]:
             return None
+        # En Canarias la lista de 2026 es de Nueva Canarias con Podemos, IU y Sumar, y en 2023 NC concurrió aparte:
+        # la comparación mediría a NC (que tiene feudos propios), no al espacio de Sumar.
+        if k == "IZQ" and m["prov"] in ("35", "38"):
+            return None
         return round(100 * m["comp"].get(k, 0) / m["validos"] - 100 * m["v23"][k] / m["validos23"], 2)
     for k in ("PP", "PSOE", "VOX", "IZQ"):
         l = sorted(((m, dif(m, k)) for m in con(1000) if dif(m, k) is not None), key=lambda x: x[1])
@@ -305,7 +309,11 @@ def generar(registros: list[dict], vivo: dict | None = None, parcial: bool = Fal
         for x in nac["partidos"]:
             if x["f"] != "OTROS":
                 ref[x["f"]] = ref.get(x["f"], 0) + 100 * x["v"] / nac["validos"]
-        claves = [k for k, v in sorted(ref.items(), key=lambda x: -x[1])[:6]]
+        # Solo candidaturas de ámbito estatal: con ERC o Adelante en la cuenta, ningún municipio de fuera de su
+        # territorio puede parecerse a España. Los herederos de Sumar van sumados (concurren con listas distintas).
+        ref["IZQ"] = sum(ref.get(k, 0) for k in HEREDEROS)
+        claves = ["PP", "PSOE", "VOX", "IZQ"]
+        p = lambda m, k: _pct(m["comp"].get(k, 0), m["validos"])
         l = sorted(con(1000), key=lambda m: sum(abs((p(m, k) or 0) - ref[k]) for k in claves))[:top]
         T.append(tema("espejo", "El pueblo que vota como España", "Municipio (al menos 1.000 electores) cuyo reparto se parece más al nacional: suma de diferencias en puntos entre "
                       + ", ".join(_n(k) for k in claves) + ".", ["Municipio", "Distancia (puntos)"] + [_n(k) + " %" for k in claves] + ["Electores"],
@@ -323,8 +331,9 @@ def generar(registros: list[dict], vivo: dict | None = None, parcial: bool = Fal
     T.append(tema("fragmentado", "Ganar con poco: los municipios más repartidos", "Menor porcentaje de la candidatura ganadora; municipios con al menos 5.000 electores.",
                   ["Municipio", "Ganador", "% del ganador", "Candidaturas con más del 10 %"],
                   [[_lugar(m), _n(m["orden"][0][0], m), _pct(m["orden"][0][1], m["validos"]), sum(1 for k, v in m["orden"] if v / m["validos"] > 0.1)] for m in l]))
-    l = sorted((m for m in M if ganador(m) and ganador(m).startswith("OTROS:")), key=lambda m: -m["censo"])[:top]
-    T.append(tema("locales", "Donde gana una candidatura sin presencia nacional", "Municipios cuya candidatura más votada no pertenece a ninguno de los espacios con grupo o historia estatal o autonómica.",
+    # Con menos de 250 electores un ganador «raro» suele ser un empate a un voto o un error de grabación de la mesa.
+    l = sorted((m for m in con(250) if ganador(m) and ganador(m).startswith("OTROS:")), key=lambda m: -m["censo"])[:top]
+    T.append(tema("locales", "Donde gana una candidatura sin presencia nacional", "Municipios (al menos 250 electores) cuya candidatura más votada no pertenece a ninguno de los espacios con grupo o historia estatal o autonómica.",
                   ["Municipio", "Candidatura", "%", "Electores"], [[_lugar(m), _n(ganador(m), m), _pct(m["orden"][0][1], m["validos"]), m["censo"]] for m in l]))
     # 24. Podemos frente a Frente Amplio
     l = [m for m in con(1000) if m["votos"].get("PODEMOS", 0) > m["votos"].get("FA", 0) > 0]
