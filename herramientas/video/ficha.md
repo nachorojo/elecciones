@@ -21,6 +21,19 @@ VIDEO.opciones("#eleccion")          // lista [value, texto]
 
 Cambia el valor y avisa a la página, como si se eligiera a mano. El desplegable no se ve abierto: se ve cambiar el texto del control y toda la página.
 
+## Secuencia pedida por Nacho (vídeo de fondo, sin límite de duración)
+
+Es un vídeo de fondo: dura lo que haga falta y se corta cuando el presentador pasa página. Conviene que pueda volver a empezar sin salto (termina donde empieza, o en un plano quieto). Orden pedido, con el bloque de esta ficha que lo detalla:
+
+1. `index.html`: tres elecciones seguidas con `VIDEO.elegir("#eleccion", …)` → bloque 3.
+2. Menú «Simulador de escaños» (mover un deslizador) y después menú «Proyección de la noche» → bloques 4 y 8.
+3. Menú «Gráficos de directo (OBS)», un poco de scroll, un gráfico a pantalla completa → bloque 5. Después, grabación del directo de YouTube (material externo).
+4. Menú «Piezas para redes», pasar varias piezas → bloque 6. Después, grabación del post de Instagram pasando las fotos (material externo).
+5. Menú «Módulos para incrustar», scroll hasta el mapa (`#oc29n-mapa`); los gestos del mapa (Madrid y la calle Fuerteventura) se hacen en `embed/mapa.html` → bloques 7 y 1.
+6. Los tres artículos de ondacero.es en móvil, a pantalla completa (material externo). En el móvil de la composición pueden ir mientras tanto `embed/mayorias.html` y `embed/mapa.html` (bloques 2 y 1).
+
+Duración orientativa a ritmo legible: 8–10 s por paso de los cinco primeros, más las grabaciones externas.
+
 ## Qué enseñar (por orden de interés)
 
 ### 1. Mapa de resultados por municipio y por calle — `embed/mapa.html` (portátil y móvil) · NECESITA RED
