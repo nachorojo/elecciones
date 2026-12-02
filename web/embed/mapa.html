@@ -227,7 +227,7 @@ function pintarSugerencias(muns, dirs) {
     li.append(via.toLowerCase().replace(/(^|[\s'\-])\p{L}/gu, (m) => m.toUpperCase()) + " ", el("span", null, resto.join(", ") + (c.province && c.province !== resto.join(", ") ? ` (${c.province})` : "")));
     li.onclick = () => elegir(li); li._ir = () => { $("#q").value = c.address; irDireccion(c); }; ul.appendChild(li); });
 }
-function elegir(li) { $("#sug").replaceChildren(); $("#q").blur(); li._ir(); }
+function elegir(li) { consulta++; clearTimeout(espera); $("#sug").replaceChildren(); $("#q").blur(); li._ir(); }
 function sugerir() {
   const texto = $("#q").value, t = norm(texto), mia = ++consulta;
   clearTimeout(espera);
